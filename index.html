@@ -3,15 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Weather Pro V17.1.1 — Founder Badge Fix</title>
+<title>Weather Pro V18.0 — Founder Operations & 3D Arcade</title>
 <meta name="theme-color" content="#081426">
 <link rel="stylesheet" href="./v16-ui.css?v=16.2.2">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <link rel="stylesheet" href="./push-notifications.css?v=11.2.3">
-<link rel="stylesheet" href="./weather-pro-v17-command-center-game.css?v=17.1.1">
+<link rel="stylesheet" href="./weather-pro-v17-command-center-game.css?v=18.1">
 <link rel="stylesheet" href="./weather-pro-v17-admin.css?v=17.1.1">
-<meta name="description" content="Weather Pro V17.1.1 — статическая веб-платформа погоды с Owner Admin Console, Command Center, Storm Runner, картами и AI.">
+<link rel="stylesheet" href="./weather-pro-v18-founder-ops.css?v=18.0">
+<meta name="description" content="Weather Pro V18.0 — статическая веб-платформа погоды с объединённой Founder Console, 3D Storm Runner, картами и AI.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%231e40af'/%3E%3Cstop offset='1' stop-color='%2360a5fa'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='116' fill='%230a0e17'/%3E%3Crect x='26' y='26' width='460' height='460' rx='94' fill='url(%23g)'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='17' stroke-linecap='round'%3E%3Ccircle cx='196' cy='186' r='52'/%3E%3Cpath d='M196 92v26M196 254v26M102 186h26M264 186h26'/%3E%3C/g%3E%3Cpath d='M356 396H236a58 58 0 0 1-9-115 78 78 0 0 1 150 17 52 52 0 0 1-21 98z' fill='%23fff'/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -2153,6 +2154,9 @@ body.wp13-ai-lock{padding-bottom:0!important}
 
 </head>
 <body>
+<div id="wp18MaintenanceGate" class="wp18-maintenance-gate" hidden role="alertdialog" aria-modal="true" aria-labelledby="wp18MaintenanceTitle">
+  <div class="wp18-maintenance-gate-card"><div class="wp18-maintenance-icon"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i></div><span class="wp17-eyebrow">WEATHER PRO · SYSTEM UPDATE</span><h1 id="wp18MaintenanceTitle">Ведутся технические работы</h1><p id="wp18MaintenanceGateMessage">Weather Pro временно недоступен. Мы скоро вернёмся.</p><small>Статус обновится автоматически при перезагрузке страницы.</small><button type="button" class="wp17-btn" onclick="location.reload()"><i class="fa-solid fa-rotate"></i> Проверить снова</button></div>
+</div>
 <canvas id="wpWeatherCanvas" class="wp-weather-canvas" aria-hidden="true"></canvas>
 
 <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false"><defs>
@@ -3099,7 +3103,7 @@ body.wp13-ai-lock{padding-bottom:0!important}
   </section>
 
   <section class="wp14-lab-block">
-    <div class="wp14-lab-head"><div><div class="wp6-kicker">07 · PRIVACY, PERMISSIONS & RUNTIME</div><h2>Разрешения, безопасность и ошибки приложения</h2><p>Только чтение статусов браузерных разрешений. Ошибки JavaScript фиксируются локально; никаких сетевых журналов или личных данных аккаунта не собирается.</p></div><div class="wp14-lab-actions"><button class="wp6-action" type="button" onclick="wp14CheckPermissions()"><i class="fa-solid fa-shield-halved"></i> Проверить разрешения</button><button class="wp6-action" type="button" onclick="wp14ClearRuntimeEvents()"><i class="fa-solid fa-trash"></i> Очистить ошибки</button></div></div>
+    <div class="wp14-lab-head"><div><div class="wp6-kicker">07 · PRIVACY, PERMISSIONS & RUNTIME</div><h2>Разрешения, безопасность и ошибки приложения</h2><p>Читаются статусы браузерных разрешений. Локальная диагностика остаётся на устройстве; технические ошибки авторизованных клиентов могут отправляться в журнал основателя. Содержимое переписок, форм и пароли не передаются.</p></div><div class="wp14-lab-actions"><button class="wp6-action" type="button" onclick="wp14CheckPermissions()"><i class="fa-solid fa-shield-halved"></i> Проверить разрешения</button><button class="wp6-action" type="button" onclick="wp14ClearRuntimeEvents()"><i class="fa-solid fa-trash"></i> Очистить ошибки</button></div></div>
     <div class="wp14-two-col">
       <div class="wp14-panel"><h3>Статусы разрешений</h3><div id="wp14PermissionsGrid" class="wp14-result-list"><div class="wp13-empty">Статусы ещё не запрашивались. Проверка не вызывает системные диалоги.</div></div></div>
       <div class="wp14-panel"><h3>Локальный журнал JavaScript</h3><div id="wp14RuntimeGrid" class="wp14-result-list"><div class="wp13-empty">Ошибок пока не зарегистрировано.</div></div></div>
@@ -3262,19 +3266,63 @@ body.wp13-ai-lock{padding-bottom:0!important}
     <p class="wp17-admin-footnote">Обычные access-логи могут не содержать Firebase UID или email, поэтому IP нельзя надёжно связать с конкретным аккаунтом без серверной регистрации события авторизации. Для точного получения IP и полного управления Firebase Auth потребуется серверный компонент — он намеренно не добавлен в эту No-Node.js сборку.</p>
   </section>
 
+  <section class="wp18-founder-grid" aria-label="Операционные инструменты основателя">
+    <article class="wp18-founder-card wp18-founder-card-wide">
+      <div class="wp18-founder-head"><div><span class="wp18-founder-kicker">01 · REGISTRATION CENTER</span><h2><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Новые пользователи</h2><p>Живой центр регистраций из publicProfiles. Счётчик обновляется автоматически.</p><span id="wp18NewUserCount" class="wp18-state-pill">Новых за 24 часа: —</span></div><button class="wp17-btn secondary" type="button" id="wp18RefreshRegistrations"><i class="fa-solid fa-rotate"></i> Обновить</button></div>
+      <div class="wp18-reg-chart-wrap"><canvas id="wp18RegistrationChart" width="900" height="230" aria-label="Статистика регистраций за 14 дней"></canvas></div>
+      <div id="wp18NewUsersList" class="wp18-record-list"><div class="wp17-admin-empty">Ожидается загрузка списка регистраций.</div></div>
+      <div id="wp18RegistrationStatus" class="wp17-admin-notice" role="status">Статистика ещё не загружена.</div>
+    </article>
+    <article class="wp18-founder-card">
+      <div class="wp18-founder-head"><div><span class="wp18-founder-kicker">02 · ERROR MONITOR</span><h2><i class="fa-solid fa-bug" aria-hidden="true"></i> Ошибки приложения</h2><p>Технические ошибки браузеров, отправленные авторизованными клиентами.</p></div><button class="wp17-btn secondary" type="button" id="wp18RefreshErrors"><i class="fa-solid fa-rotate"></i></button></div>
+      <div id="wp18ErrorList" class="wp18-record-list"><div class="wp17-admin-empty">Ошибок пока нет или данные не загружены.</div></div>
+      <p class="wp17-admin-footnote">Не собираются тексты переписок, пароли и содержимое форм. Клиентская телеметрия зависит от сети и опубликованных правил.</p>
+    </article>
+    <article class="wp18-founder-card wp18-founder-card-wide">
+      <div class="wp18-founder-head"><div><span class="wp18-founder-kicker">03 · ARCADE CONTROL</span><h2><i class="fa-solid fa-trophy" aria-hidden="true"></i> Рекорды Storm Runner</h2><p>Лучшие отправленные результаты игроков. Гостевые рекорды остаются только на устройстве.</p></div><button class="wp17-btn secondary" type="button" id="wp18RefreshGameRecords"><i class="fa-solid fa-rotate"></i> Обновить</button></div>
+      <div class="wp17-admin-table-wrap"><table class="wp17-admin-table wp18-admin-table"><thead><tr><th>Игрок</th><th>UID</th><th>Очки</th><th>Время</th><th>Дата</th><th>Действие</th></tr></thead><tbody id="wp18GameRecords"><tr><td colspan="6" class="wp17-admin-empty">Рекорды ещё не загружены.</td></tr></tbody></table></div>
+      <div id="wp18GameRecordsStatus" class="wp17-admin-notice" role="status">Управление рекордами доступно владельцу после публикации новых Firestore Rules.</div>
+    </article>
+    <article class="wp18-founder-card wp18-founder-card-wide">
+      <div class="wp18-founder-head"><div><span class="wp18-founder-kicker">04 · PROFILE AUDIT</span><h2><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> История изменений профилей</h2><p>Изменение имени, города, описания и состояния аватара. Сами фото и Base64 в журнал не попадают.</p></div><button class="wp17-btn secondary" type="button" id="wp18RefreshProfileHistory"><i class="fa-solid fa-rotate"></i> Обновить</button></div>
+      <div id="wp18ProfileHistory" class="wp18-record-list"><div class="wp17-admin-empty">История ещё не загружена.</div></div>
+    </article>
+    <article class="wp18-founder-card">
+      <div class="wp18-founder-head"><div><span class="wp18-founder-kicker">05 · FOUNDER AUDIT</span><h2><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i> Действия основателя</h2><p>История изменений настроек сайта и модерации игровых результатов.</p></div><button class="wp17-btn secondary" type="button" id="wp18RefreshFounderEvents"><i class="fa-solid fa-rotate"></i></button></div>
+      <div id="wp18FounderEvents" class="wp18-record-list"><div class="wp17-admin-empty">Журнал пока пуст.</div></div>
+    </article>
+    <article class="wp18-founder-card wp18-founder-card-wide">
+      <div class="wp18-founder-head"><div><span class="wp18-founder-kicker">06 · SITE OPERATIONS</span><h2><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> Обслуживание сайта</h2><p>Публичный статус обслуживания. При включении Firestore Rules блокируют обычные операции пользователей, но сохраняют доступ основателя.</p></div><span id="wp18MaintenanceState" class="wp18-state-pill">Проверка…</span></div>
+      <label class="wp18-maintenance-toggle"><input type="checkbox" id="wp18MaintenanceToggle"><span class="wp18-toggle-track"></span><b>Включить режим обслуживания</b></label>
+      <label class="wp18-maintenance-message"><span>Сообщение посетителям</span><textarea id="wp18MaintenanceMessage" maxlength="300" rows="3" placeholder="Weather Pro временно обновляется. Скоро вернёмся."></textarea></label>
+      <div class="wp18-maintenance-actions"><button class="wp17-btn" type="button" id="wp18SaveMaintenance"><i class="fa-solid fa-floppy-disk"></i> Сохранить настройки</button><span id="wp18MaintenanceStatus" class="wp17-admin-footnote" role="status">Настройки ещё не загружены.</span></div>
+    </article>
+  </section>
+
   <section class="wp17-admin-limits"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><div><strong>Границы статической админ-панели</strong><p>Приостановка ниже запрещает выбранному аккаунту новые операции Firestore по обновлённым правилам, но сама по себе не отключает Firebase Authentication и не отзывает уже выданные токены. Для полного бана, сброса сессий и серверной проверки IP нужен Firebase Admin SDK. Секреты, пароли и приватные сообщения администратору не показываются.</p></div></section>
 </div>
 
-<div id="game-page" class="page wp17-page">
-  <section class="wp17-hero"><div class="wp17-hero-row"><div><span class="wp17-eyebrow"><i class="fa-solid fa-gamepad" aria-hidden="true"></i> WEATHER PRO ARCADE</span><h1>Storm Runner</h1><p>Небольшая аркада прямо внутри Weather Pro. Управляй исследовательским дроном, обходи молнии и собирай энергетические сферы. Рекорд сохраняется на этом устройстве.</p></div><div class="wp17-live"><i class="fa-solid fa-circle" aria-hidden="true"></i><span>ARCADE · READY</span></div></div></section>
-  <section class="wp17-game-shell" aria-label="Игра Storm Runner">
-    <div class="wp17-game-toolbar"><div class="wp17-game-stats"><div class="wp17-game-stat"><small>СЧЁТ</small><strong id="wp17GameScore">0</strong></div><div class="wp17-game-stat"><small>РЕКОРД</small><strong id="wp17GameBest">0</strong></div><div class="wp17-game-stat"><small>ВРЕМЯ</small><strong id="wp17GameTime">0с</strong></div></div><span class="wp17-eyebrow">STORM RUNNER · 2D</span></div>
-    <div class="wp17-game-canvas-wrap"><canvas id="wp17StormCanvas" width="960" height="430" aria-label="Игровое поле Storm Runner"></canvas><div id="wp17GameOverlay" class="wp17-game-overlay"><div class="wp17-game-overlay-card"><i class="fa-solid fa-cloud-bolt" aria-hidden="true"></i><h3 id="wp17GameOverlayTitle">Storm Runner</h3><p id="wp17GameOverlayCopy">Уворачивайся от молний и собирай энергетические сферы.</p><button type="button" class="wp17-btn" id="wp17GameOverlayButton">Начать игру</button></div></div></div>
-    <div class="wp17-game-controls"><div class="wp17-game-actions"><button class="wp17-btn" type="button" onclick="wp17GameStart()"><i class="fa-solid fa-play"></i> Старт / заново</button><button class="wp17-btn secondary" type="button" id="wp17GamePauseButton" onclick="wp17GamePause()">Пауза</button><button class="wp17-btn secondary" type="button" id="wp17GameResetButton" onclick="wp17GameReset()"><i class="fa-solid fa-rotate-left"></i> Сброс</button></div><div class="wp17-game-pad" aria-label="Сенсорное управление"><button type="button" id="wp17GameLeft" aria-label="Двигаться влево"><i class="fa-solid fa-arrow-left"></i></button><button type="button" id="wp17GameRight" aria-label="Двигаться вправо"><i class="fa-solid fa-arrow-right"></i></button></div></div>
-    <div class="wp17-game-help"><strong>Управление:</strong> клавиши ← → или A / D на компьютере. На телефоне удерживай кнопки со стрелками. Собирай голубые сферы (+10), избегай жёлтых молний. Каждый успешно пройденный разряд тоже приносит очко.</div>
+<div id="game-page" class="page wp17-page wp18-game-page">
+  <section class="wp17-hero wp18-game-hero"><div class="wp17-hero-row"><div><span class="wp17-eyebrow"><i class="fa-solid fa-gamepad" aria-hidden="true"></i> WEATHER PRO · 3D ARCADE</span><h1>Storm Runner 3D</h1><p>Пилотируй исследовательский дрон над грозовым фронтом. Уклоняйся от электрических разрядов, собирай энергетические ядра и устанавливай рекорды.</p></div><div class="wp17-live"><i class="fa-solid fa-circle" aria-hidden="true"></i><span id="wp18GameEngineState">3D ENGINE · ЗАГРУЗКА</span></div></div></section>
+  <section class="wp17-game-shell wp18-game-shell" aria-label="3D игра Storm Runner">
+    <div class="wp17-game-toolbar wp18-game-toolbar"><div class="wp17-game-stats"><div class="wp17-game-stat"><small>СЧЁТ</small><strong id="wp17GameScore">0</strong></div><div class="wp17-game-stat"><small>РЕКОРД</small><strong id="wp17GameBest">0</strong></div><div class="wp17-game-stat"><small>ВРЕМЯ</small><strong id="wp17GameTime">0с</strong></div><div class="wp17-game-stat"><small>СКОРОСТЬ</small><strong id="wp18GameSpeed">1.0×</strong></div></div><div class="wp18-game-toolbar-tools"><span class="wp17-eyebrow">3D FLIGHT · STORM ZONE</span><button type="button" class="wp17-btn secondary wp18-sound-toggle" id="wp18GameSound" aria-pressed="true"><i class="fa-solid fa-volume-high"></i> Звук включён</button></div></div>
+    <div class="wp17-game-canvas-wrap wp18-game-stage">
+      <canvas id="wp18StormCanvas3D" width="1280" height="720" aria-label="Трёхмерное игровое поле Storm Runner" tabindex="0"></canvas>
+      <div id="wp17GameOverlay" class="wp17-game-overlay"><div class="wp17-game-overlay-card"><i class="fa-solid fa-cloud-bolt" aria-hidden="true"></i><h3 id="wp17GameOverlayTitle">Storm Runner 3D</h3><p id="wp17GameOverlayCopy">Управляй дроном в грозовом небе. Собирай энергетические ядра и избегай молний.</p><button type="button" class="wp17-btn" id="wp17GameOverlayButton">Начать полёт</button></div></div>
+      <div id="wp18LegacyFallback" class="wp18-legacy-fallback" hidden><canvas id="wp17StormCanvas" width="960" height="430" aria-label="Резервное игровое поле Storm Runner"></canvas></div>
+    </div>
+    <div class="wp17-game-controls wp18-game-controls"><div class="wp17-game-actions"><button class="wp17-btn" type="button" id="wp18GameStart"><i class="fa-solid fa-play"></i> Старт</button><button class="wp17-btn secondary" type="button" id="wp17GamePauseButton">Пауза</button><button class="wp17-btn secondary" type="button" id="wp17GameResetButton"><i class="fa-solid fa-rotate-left"></i> Заново</button></div>
+      <div class="wp18-flight-pad" aria-label="Сенсорное управление полётом">
+        <button type="button" id="wp18GameUp" aria-label="Вверх"><i class="fa-solid fa-chevron-up"></i></button>
+        <button type="button" id="wp17GameLeft" aria-label="Влево"><i class="fa-solid fa-chevron-left"></i></button>
+        <button type="button" id="wp18GameDown" aria-label="Вниз"><i class="fa-solid fa-chevron-down"></i></button>
+        <button type="button" id="wp17GameRight" aria-label="Вправо"><i class="fa-solid fa-chevron-right"></i></button>
+        <button type="button" id="wp18GameBoost" class="wp18-boost" aria-label="Ускорение"><i class="fa-solid fa-bolt"></i><span>BOOST</span></button>
+      </div>
+    </div>
+    <div class="wp17-game-help wp18-game-help"><strong>Управление:</strong> WASD / стрелки или сенсорный крест на экране. Удерживай BOOST для ускорения. Голубые ядра дают +15, пройденные разряды — +1. Столкновение завершает полёт. Рекорды синхронизируются для вошедших пользователей.</div>
   </section>
 </div>
-
 <div id="charts-page" class="page">
   <div class="chart-card">
     <h2 class="card-title"><svg class="icon"><use href="#i-chart-line"/></svg> <span data-i18n="charts_title">Графики погоды</span></h2>
@@ -3851,7 +3899,8 @@ body.wp13-ai-lock{padding-bottom:0!important}
 <script src="./legacy-modules__11-account-runtime-fixes.js?v=16.2.2"></script>
 <script src="./legacy-modules__12-device-engine-max.js?v=16.2.2"></script>
 <script src="./legacy-modules__13-device-sensors-and-runtime.js?v=16.2.2"></script>
-<script src="./weather-pro-v17-command-center-game.js?v=17.1.1"></script>
+<script src="./weather-pro-v17-command-center-game.js?v=18.1"></script>
+<script src="./weather-pro-v18-telemetry.js?v=18.0"></script>
 <script id="wp15-map-automation-globe-script">
 /* ============================================================
    WEATHER PRO V15 — MAP ENGINE + AUTOMATION + TRUE 3D EARTH
@@ -3997,7 +4046,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="./v16-config.js?v=16.2.2"></script>
 <script src="./v16-core.js?v=16.2.2"></script>
 <script src="./v16-enhancements.js?v=16.2.2"></script>
-<script src="./weather-pro-v17-admin.js?v=17.1.1"></script>
+<script src="./weather-pro-v17-admin.js?v=18.0"></script>
+<script src="./weather-pro-v18-founder-ops.js?v=18.0"></script>
 
 </body>
 </html>

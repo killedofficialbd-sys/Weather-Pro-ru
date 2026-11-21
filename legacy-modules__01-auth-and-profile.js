@@ -560,6 +560,36 @@ async function syncToCloud(){
       throw new Error('Аватар слишком большой для Firestore. Сожмите изображение и попробуйте ещё раз.');
     }
 
+    // Read the previous private profile once so we can create a minimal change history.
+    // Sensitive avatar Base64 is never copied into the history collection.
+    let previousProfile = null;
+    try {
+      const previousSnap = await fbDb.collection('users').doc(uid).get();
+      if (previousSnap.exists) previousProfile = (previousSnap.data() || {}).profile || null;
+    } catch (historyReadError) {
+      console.warn('[WeatherPro/ProfileHistory] Не удалось прочитать предыдущую версию профиля:', historyReadError.code || historyReadError.message);
+    }
+    const profileChanges = [];
+    if (previousProfile) {
+      const compareText = (field, label, nextValue) => {
+        const before = String(previousProfile[field] || '');
+        const after = String(nextValue || '');
+        if (before !== after) profileChanges.push({ field: label, before: before.slice(0, 160), after: after.slice(0, 160) });
+      };
+      compareText('displayName', 'Имя', displayName);
+      compareText('bio', 'О себе', currentUser.bio || '');
+      compareText('defaultCity', 'Город по умолчанию', currentUser.defaultCity || 'Москва');
+      const avatarBefore = !!(previousProfile.avatar || previousProfile.avatarIcon);
+      const avatarAfter = !!(currentUser.avatar || currentUser.avatarIcon);
+      if (avatarBefore !== avatarAfter || String(previousProfile.avatarIcon || '') !== String(currentUser.avatarIcon || '') || String(previousProfile.avatar || '') !== String(currentUser.avatar || '')) {
+        profileChanges.push({ field: 'Аватар', before: avatarBefore ? 'Установлен' : 'Не установлен', after: avatarAfter ? 'Установлен' : 'Не установлен' });
+      }
+    }
+    const authCreatedAt = fbUser?.metadata?.creationTime ? new Date(fbUser.metadata.creationTime) : null;
+    const registeredAt = authCreatedAt && Number.isFinite(authCreatedAt.getTime())
+      ? firebase.firestore.Timestamp.fromDate(authCreatedAt)
+      : firebase.firestore.FieldValue.serverTimestamp();
+
     const userDoc = {
       profile: {
         displayName,
@@ -591,8 +621,22 @@ async function syncToCloud(){
       searchableEmail,
       avatar: currentUser.avatar || null,
       avatarIcon: currentUser.avatarIcon || null,
+      registeredAt,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     }, { merge: true });
+    // History is owner-readable only; entries contain changed text fields, never passwords or avatar bytes.
+    if (profileChanges.length) {
+      try {
+        await fbDb.collection('wpProfileHistory').add({
+          uid,
+          actorUid: uid,
+          changes: profileChanges.slice(0, 8),
+          changedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      } catch (historyWriteError) {
+        console.warn('[WeatherPro/ProfileHistory] История не сохранена:', historyWriteError.code || historyWriteError.message);
+      }
+    }
     console.info('[WeatherPro/Firestore] publicProfiles/' + uid + ' записан.');
     if(currentUser?.id===uid){currentUser._wp16ProfileDirty=false;saveUser();}
     return true;

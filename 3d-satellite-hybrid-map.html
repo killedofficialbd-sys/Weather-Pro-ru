@@ -146,6 +146,37 @@
       top: 16px !important;
       left: 16px !important;
     }
+  
+    /* V18 mobile-first map controls: collapsed dock keeps the map clear. */
+    .map-controls-toggle{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:13;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 16px;border:1px solid rgba(147,197,253,.34);border-radius:999px;background:rgba(8,18,34,.9);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 8px 24px rgba(0,0,0,.4);color:#e6f2ff;font:700 11px system-ui,sans-serif;white-space:nowrap}
+    .map-controls-toggle i{color:#93c5fd}
+    .bottom-controls[hidden]{display:none!important}
+    body.map-tools-open .map-controls-toggle{background:rgba(30,64,110,.96);border-color:rgba(147,197,253,.55)}
+    body.map-tools-open .maplibregl-ctrl-attrib{margin-bottom:116px!important}
+    .map-city-chip{position:absolute;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:8;display:inline-flex;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:calc(100% - 150px);min-height:38px;box-sizing:border-box;overflow:hidden;padding:8px 15px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(8,16,30,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#e5f0ff;font-size:12px;line-height:1.2;box-shadow:0 8px 22px rgba(0,0,0,.28);pointer-events:none}.map-city-chip i{display:inline-grid;place-items:center;flex:0 0 16px;width:16px;height:16px;margin:0;color:#bfdbfe;font-size:15px;line-height:1}.map-city-chip span{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .bottom-controls{position:absolute;bottom:max(66px,calc(env(safe-area-inset-bottom) + 66px));left:50%;right:auto;transform:translateX(-50%);z-index:12;display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:6px;max-width:calc(100% - 24px);width:max-content;padding:6px;border:1px solid rgba(148,163,184,.22);border-radius:16px;background:rgba(7,14,27,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 9px 28px rgba(0,0,0,.36);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+    .bottom-controls::-webkit-scrollbar{display:none}
+    .ctrl-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:0 0 auto;min-height:40px;padding:9px 12px;border-radius:11px;background:rgba(30,41,59,.78);border-color:rgba(148,163,184,.17);font-size:11px;line-height:1;white-space:nowrap;box-shadow:none}
+    .ctrl-btn i{font-size:12px;color:#9dc7ff}
+    .ctrl-btn.active{background:linear-gradient(135deg,rgba(37,99,235,.9),rgba(79,70,229,.86));border-color:rgba(147,197,253,.55)}
+    .ctrl-btn.active i{color:#fff}
+    .maplibregl-ctrl-top-left{top:max(12px,env(safe-area-inset-top))!important;left:12px!important}
+    .maplibregl-ctrl-group{overflow:hidden;border-radius:12px!important;box-shadow:0 7px 20px rgba(0,0,0,.3)!important}
+    .maplibregl-ctrl-attrib{margin-bottom:66px!important;max-width:calc(100% - 30px)}
+    .layers-wrapper{top:max(12px,env(safe-area-inset-top));right:12px}
+    .layer-toggle-btn{width:44px;height:44px}
+    .layers-menu{max-height:min(55vh,360px);overflow:auto}
+    @media(max-width:560px){
+      .bottom-controls{left:10px;right:10px;transform:none;max-width:none;width:auto;justify-content:flex-start;bottom:max(66px,calc(env(safe-area-inset-bottom) + 66px));}
+      .map-controls-toggle{bottom:max(10px,env(safe-area-inset-bottom));}
+      .ctrl-btn{min-height:38px;padding:9px 11px;font-size:10px}
+      .map-city-chip{top:max(12px,env(safe-area-inset-top));max-width:calc(100% - 132px);min-height:36px;gap:7px;padding:7px 11px;font-size:11px}.map-city-chip i{flex-basis:15px;width:15px;height:15px;font-size:14px}
+      .maplibregl-ctrl-top-left{top:66px!important;left:10px!important}
+      .maplibregl-ctrl-attrib{margin-bottom:64px!important;font-size:9px!important}
+      .layers-wrapper{top:max(12px,env(safe-area-inset-top));right:10px}
+    }
+    @media(max-height:520px) and (orientation:landscape){.bottom-controls{bottom:62px}.map-controls-toggle{bottom:8px}.maplibregl-ctrl-top-left{top:8px!important}.map-city-chip{display:none}}
+
   </style>
 </head>
 <body>
@@ -192,12 +223,15 @@
   </div>
 </div>
 
-<!-- Нижние быстрые кнопки -->
-<div class="bottom-controls">
-  <button class="ctrl-btn active" id="btn-3d">3D Наклон</button>
-  <button class="ctrl-btn" id="btn-locate">Следить за мной</button>
-  <button class="ctrl-btn" id="btn-rain" aria-label="Включить визуальную анимацию дождя">Эффект дождя</button>
-  <button class="ctrl-btn" id="btn-theme">День / Ночь</button>
+<!-- Компактный переключатель: инструменты открываются только по запросу -->
+<button class="map-controls-toggle" id="map-controls-toggle" type="button" aria-expanded="false" aria-controls="map-controls-dock">
+  <i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Инструменты карты</span>
+</button>
+<div class="bottom-controls" id="map-controls-dock" role="toolbar" aria-label="Инструменты карты" hidden>
+  <button class="ctrl-btn active" id="btn-3d" aria-pressed="true"><i class="fa-solid fa-cube" aria-hidden="true"></i><span>3D</span></button>
+  <button class="ctrl-btn" id="btn-locate" aria-pressed="false"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i><span>Моя позиция</span></button>
+  <button class="ctrl-btn" id="btn-rain" aria-label="Включить визуальную анимацию дождя" aria-pressed="false"><i class="fa-solid fa-cloud-rain" aria-hidden="true"></i><span>Дождь</span></button>
+  <button class="ctrl-btn" id="btn-theme" aria-pressed="false"><i class="fa-solid fa-moon" aria-hidden="true"></i><span>День / ночь</span></button>
 </div>
 
 <script>
@@ -423,6 +457,7 @@
     is3D = !is3D;
     map.easeTo({ pitch: is3D ? 60 : 0, duration: 600 });
     btn3d.classList.toggle('active', is3D);
+    btn3d.setAttribute('aria-pressed',String(is3D));
   });
 
   // Кнопка слежения за пользователем
@@ -430,6 +465,7 @@
   btnLocate.addEventListener('click', () => {
     geolocate.trigger();
     btnLocate.classList.add('active');
+    btnLocate.setAttribute('aria-pressed','true');
   });
 
   // Переключение День / Ночь
@@ -437,6 +473,7 @@
   btnTheme.addEventListener('click', () => {
     isDark = !isDark;
     btnTheme.classList.toggle('active', isDark);
+    btnTheme.setAttribute('aria-pressed',String(isDark));
     map.setStyle(isDark ? 'https://tiles.openfreemap.org/styles/dark' : 'https://tiles.openfreemap.org/styles/liberty');
   });
 
@@ -484,9 +521,23 @@
   btnRain.addEventListener('click', () => {
     rainActive = !rainActive;
     btnRain.classList.toggle('active', rainActive);
+    btnRain.setAttribute('aria-pressed',String(rainActive));
     if(rainActive&&!rainFrame)animateRain();
     if(!rainActive&&rainFrame){cancelAnimationFrame(rainFrame);rainFrame=0;ctx.clearRect(0,0,canvas.width,canvas.height);}
   });
+
+  // The map tool dock stays collapsed by default so the controls never cover the map.
+  const mapToolsToggle=document.getElementById('map-controls-toggle');
+  const mapToolsDock=document.getElementById('map-controls-dock');
+  function setMapToolsOpen(open){
+    if(!mapToolsToggle||!mapToolsDock)return;
+    mapToolsDock.hidden=!open;
+    mapToolsToggle.setAttribute('aria-expanded',String(open));
+    mapToolsToggle.innerHTML=open?'<i class="fa-solid fa-xmark" aria-hidden="true"></i><span>Скрыть инструменты</span>':'<i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Инструменты карты</span>';
+    document.body.classList.toggle('map-tools-open',open);
+  }
+  mapToolsToggle?.addEventListener('click',()=>setMapToolsOpen(mapToolsDock?.hidden===true));
+  mapToolsDock?.addEventListener('click',event=>{if(event.target.closest('button'))setTimeout(()=>setMapToolsOpen(false),80);});
 </script>
 
 </body>

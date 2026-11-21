@@ -12,9 +12,17 @@ service cloud.firestore {
 
     // Suspended users can still authenticate, but Firestore denies their app operations.
     // The founder account is never blocked by this flag.
+    function maintenanceIsEnabled() {
+      return exists(/databases/$(database)/documents/wpSiteConfig/global)
+        && get(/databases/$(database)/documents/wpSiteConfig/global).data.maintenance == true;
+    }
+
     function signedIn() {
       return request.auth != null
-        && (isFounder() || !exists(/databases/$(database)/documents/wpAdminSuspensions/$(request.auth.uid)));
+        && (isFounder() || (
+          !exists(/databases/$(database)/documents/wpAdminSuspensions/$(request.auth.uid))
+          && !maintenanceIsEnabled()
+        ));
     }
 
     function isSelf(uid) {
@@ -325,6 +333,85 @@ service cloud.firestore {
         && request.resource.data.reason is string
         && request.resource.data.reason.size() <= 300
         && request.resource.data.createdAt is timestamp;
+      allow update, delete: if false;
+    }
+
+    // Public site status. Only the authenticated founder may change maintenance mode.
+    match /wpSiteConfig/{configId} {
+      allow read: if true;
+      allow create, update: if isFounder()
+        && configId == 'global'
+        && request.resource.data.keys().hasOnly(['maintenance', 'message', 'updatedAt', 'updatedBy'])
+        && request.resource.data.keys().hasAll(['maintenance', 'message', 'updatedAt', 'updatedBy'])
+        && request.resource.data.maintenance is bool
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 300
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt is timestamp;
+      allow delete: if false;
+    }
+
+    // Client diagnostics: authenticated users may append their own technical error reports;
+    // only the founder can read them. No form values or chat messages are stored.
+    match /wpClientErrors/{errorId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid','kind','message','source','line','column','page','userAgent','appVersion','createdAt'])
+        && request.resource.data.keys().hasAll(['uid','kind','message','source','line','column','page','userAgent','appVersion','createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.kind is string && request.resource.data.kind.size() <= 32
+        && request.resource.data.message is string && request.resource.data.message.size() <= 220
+        && request.resource.data.source is string && request.resource.data.source.size() <= 100
+        && request.resource.data.line is int && request.resource.data.line >= 0
+        && request.resource.data.column is int && request.resource.data.column >= 0
+        && request.resource.data.page is string && request.resource.data.page.size() <= 100
+        && request.resource.data.userAgent is string && request.resource.data.userAgent.size() <= 180
+        && request.resource.data.appVersion == 'V18.0'
+        && request.resource.data.createdAt == request.time;
+      allow read: if isFounder();
+      allow update, delete: if false;
+    }
+
+    // Per-user score submissions. Client-side scores are useful for leaderboards,
+    // but they are not cryptographically anti-cheat verified.
+    match /wpGameRecords/{recordId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid','displayName','score','duration','createdAt'])
+        && request.resource.data.keys().hasAll(['uid','displayName','score','duration','createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 80
+        && request.resource.data.score is int && request.resource.data.score >= 0 && request.resource.data.score <= 100000
+        && request.resource.data.duration is int && request.resource.data.duration >= 0 && request.resource.data.duration <= 3600
+        && request.resource.data.createdAt == request.time;
+      allow read: if isFounder();
+      allow delete: if isFounder();
+      allow update: if false;
+    }
+
+    // Profile change metadata: created by the profile owner; visible only to the founder.
+    match /wpProfileHistory/{historyId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid','actorUid','changes','changedAt'])
+        && request.resource.data.keys().hasAll(['uid','actorUid','changes','changedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.changes is list
+        && request.resource.data.changes.size() > 0
+        && request.resource.data.changes.size() <= 8
+        && request.resource.data.changedAt == request.time;
+      allow read: if isFounder();
+      allow update, delete: if false;
+    }
+
+    // Founder-only operational events (maintenance changes, record moderation, etc.).
+    match /wpFounderEvents/{eventId} {
+      allow read: if isFounder();
+      allow create: if isFounder()
+        && request.resource.data.keys().hasOnly(['actorUid','action','detail','createdAt'])
+        && request.resource.data.keys().hasAll(['actorUid','action','detail','createdAt'])
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.action is string && request.resource.data.action.size() <= 60
+        && request.resource.data.detail is string && request.resource.data.detail.size() <= 240
+        && request.resource.data.createdAt == request.time;
       allow update, delete: if false;
     }
 
