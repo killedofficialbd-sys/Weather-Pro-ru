@@ -174,7 +174,11 @@ try {
           console.info('[WeatherPro/Auth] Google redirect sign-in completed.');
           wpGoogleCompleteSignIn(result.user, 'redirect');
         }
-      }).catch(error => {
+      }).catch(async error => {
+        if(error?.code==='auth/multi-factor-auth-required' && typeof window.wp20HandleMfaLoginError==='function'){
+          const handled=await window.wp20HandleMfaLoginError(error);
+          if(handled)return;
+        }
         console.error('[WeatherPro/Auth] Google redirect result failed:', error);
         const messages = {
           'auth/unauthorized-domain': 'Добавьте текущий адрес сайта в Firebase → Authentication → Settings → Authorized domains.',
@@ -209,8 +213,8 @@ const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':
 
 // Public founder mark: based on the authenticated email stored in publicProfiles.
 // Existing Firestore rules require that this email matches the user's Firebase Auth token.
-window.wp17FounderBadgeMarkup = function(email){
-  return String(email||'').trim().toLowerCase()==='killedofficialbd@gmail.com'
+window.wp17FounderBadgeMarkup = function(email,emailVerified){
+  return emailVerified===true && String(email||'').trim().toLowerCase()==='killedofficialbd@gmail.com'
     ? '<span class="wp17-founder-inline-badge" title="Основатель Weather Pro" aria-label="Основатель Weather Pro"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Основатель</span></span>'
     : '';
 };
@@ -313,7 +317,11 @@ function loginWithGoogle(){
     });
     wpGoogleCompleteSignIn(result.user, 'popup');
     restoreButtons();
-  }).catch(error => {
+  }).catch(async error => {
+    if(error?.code==='auth/multi-factor-auth-required' && typeof window.wp20HandleMfaLoginError==='function'){
+      const handled=await window.wp20HandleMfaLoginError(error);
+      if(handled){clearIntent();restoreButtons();return;}
+    }
     const fallbackCodes = [
       'auth/popup-blocked',
       'auth/operation-not-supported-in-this-environment'
@@ -339,7 +347,7 @@ function wpAuthErrorMessage(error, action){
     'auth/account-exists-with-different-credential':'Эта почта уже зарегистрирована через другой способ входа. Используйте тот способ, которым создавали аккаунт (Google или email/пароль).',
     'auth/credential-already-in-use':'Эти данные уже привязаны к другому аккаунту.',
     'auth/invalid-email':'Проверьте правильность адреса электронной почты.',
-    'auth/weak-password':'Пароль слишком простой. Используйте не менее 6 символов.',
+    'auth/weak-password':'Пароль слишком простой. Используйте не менее 12 символов, буквы разного регистра, цифру и специальный символ.',
     'auth/operation-not-allowed':'В Firebase не включён вход по email/паролю. Откройте Firebase Console → Authentication → Sign-in method и включите Email/Password.',
     'auth/user-not-found':'Аккаунт с такой почтой не найден. Проверьте email или зарегистрируйтесь.',
     'auth/wrong-password':'Неверная почта или пароль. Проверьте данные и попробуйте снова.',
@@ -398,6 +406,10 @@ async function loginWithEmail(event){
     await wpAuthActivateUser(credential.user,'Вход выполнен. Загружен ваш аккаунт.');
     const form=$('wpEmailLoginForm');form?.reset();
   }catch(error){
+    if(error?.code==='auth/multi-factor-auth-required' && typeof window.wp20HandleMfaLoginError==='function'){
+      const handled=await window.wp20HandleMfaLoginError(error);
+      if(handled){$('wpEmailLoginForm')?.reset();return;}
+    }
     console.error('[WeatherPro/Auth] Email sign-in failed:',error);
     showNotification(wpAuthErrorMessage(error,'login'),true);
   }finally{
@@ -415,7 +427,7 @@ async function registerWithEmail(event){
   const button=$('wpEmailRegisterSubmit');
   if(name.length<2){showNotification('Укажите имя (не менее 2 символов).',true);$('wpRegisterName')?.focus();return;}
   if(!email||!/^\S+@\S+\.\S+$/.test(email)){showNotification('Введите корректный email.',true);$('wpRegisterEmail')?.focus();return;}
-  if(password.length<6){showNotification('Пароль должен содержать не менее 6 символов.',true);$('wpRegisterPassword')?.focus();return;}
+  if(password.length<12||!/[a-z]/.test(password)||!/[A-Z]/.test(password)||!/[0-9]/.test(password)||!/[\^$*.\[\]{}()?"!@#%&\/\\,><':;|_~]/.test(password)){showNotification('Пароль должен содержать минимум 12 символов, строчные и заглавные буквы, цифру и специальный символ.',true);$('wpRegisterPassword')?.focus();return;}
   if(password!==confirmPassword){showNotification('Пароли не совпадают. Проверьте оба поля.',true);$('wpRegisterPasswordConfirm')?.focus();return;}
   if(button){button.disabled=true;button.dataset.originalText=button.innerHTML;button.innerHTML='<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Создаём аккаунт…';}
   try{
@@ -423,6 +435,8 @@ async function registerWithEmail(event){
     const credential=await fbAuth.createUserWithEmailAndPassword(email,password);
     const newUser=credential.user;
     try{await newUser.updateProfile({displayName:name});}catch(profileError){console.warn('[WeatherPro/Auth] Не удалось записать displayName в Auth; имя сохранится в профиле.',profileError);}
+    let wp20VerificationSent=false;
+    try{await newUser.sendEmailVerification({url:location.origin+location.pathname});wp20VerificationSent=true;}catch(verificationError){console.warn('[WeatherPro/Security] Не удалось отправить письмо подтверждения:',verificationError.code||verificationError.message);}
     // Immediately replace the guest identity with the newly created Firebase UID.
     fbUser=fbAuth.currentUser||newUser;
     wp6AdoptFirebaseIdentity(fbUser);
@@ -431,6 +445,8 @@ async function registerWithEmail(event){
     saveUser();
     updateUI();
     await wpAuthActivateUser(fbUser,'Аккаунт создан. Вы вошли в Weather Pro.');
+    if(wp20VerificationSent)showNotification('Аккаунт создан. Мы отправили письмо для подтверждения электронной почты.');
+    else showNotification('Аккаунт создан. Подтвердите электронную почту в центре безопасности.',true);
     $('wpEmailRegisterForm')?.reset();
   }catch(error){
     console.error('[WeatherPro/Auth] Email registration failed:',error);
@@ -619,6 +635,7 @@ async function syncToCloud(){
       searchableName,
       email,
       searchableEmail,
+      emailVerified: !!fbUser.emailVerified,
       avatar: currentUser.avatar || null,
       avatarIcon: currentUser.avatarIcon || null,
       registeredAt,
@@ -784,7 +801,7 @@ async function searchUsers(){
       else if(incoming.get(uid)?.status==='pending'){actionText='Принять заявку';action='accept';}
       else if(['declined','accepted'].includes(outgoing.get(uid)?.status)){actionText='Отправить снова';}
       card.innerHTML = `${avatarHTML}
-        <div class="person-name">${esc(p.displayName)}${window.wp17FounderBadgeMarkup(p.email)}</div>
+        <div class="person-name">${esc(p.displayName)}${window.wp17FounderBadgeMarkup(p.email,p.emailVerified)}</div>
         <div class="person-email">${esc(p.email)}</div>
         <div class="social-actions" style="margin-top:10px"><button type="button" ${disabled?'disabled':''}>${actionText}</button></div>`;
       card.querySelector('button').addEventListener('click',()=>{

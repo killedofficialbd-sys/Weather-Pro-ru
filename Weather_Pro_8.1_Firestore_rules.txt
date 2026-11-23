@@ -7,7 +7,8 @@ service cloud.firestore {
     function isFounder() {
       return request.auth != null
         && request.auth.token.email is string
-        && request.auth.token.email == 'killedofficialbd@gmail.com';
+        && request.auth.token.email == 'killedofficialbd@gmail.com'
+        && request.auth.token.email_verified == true;
     }
 
     // Suspended users can still authenticate, but Firestore denies their app operations.
@@ -74,12 +75,107 @@ service cloud.firestore {
         );
     }
 
-    // Private account data: owner only. A client cannot forge the stored email.
+    // Private account data: owner only. The root schema and mutable field sets are restricted.
+    // Updates to old documents preserve legacy fields but cannot introduce new unknown fields.
+    function validPrivateProfile(profile) {
+      return profile is map
+        && profile.displayName is string && profile.displayName.size() >= 1 && profile.displayName.size() <= 48
+        && profile.email is string && profile.email.size() <= 254
+        && authEmailMatches(profile.email)
+        && profile.bio is string && profile.bio.size() <= 500
+        && profile.defaultCity is string && profile.defaultCity.size() <= 80
+        && (profile.avatar == null || (profile.avatar is string && profile.avatar.size() <= 150000))
+        && (profile.avatarIcon == null || (profile.avatarIcon is string && profile.avatarIcon.size() <= 80));
+    }
+
     match /users/{userId} {
       allow read, delete: if isSelf(userId);
-      allow create, update: if isSelf(userId)
+      allow create: if isSelf(userId)
+        && request.resource.data.keys().hasOnly([
+          'profile', 'settings', 'favorites', 'searchHistory',
+          'searchableName', 'searchableEmail', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'profile', 'settings', 'favorites', 'searchHistory',
+          'searchableName', 'searchableEmail', 'updatedAt'
+        ])
+        && request.resource.data.profile.keys().hasOnly([
+          'displayName', 'email', 'avatar', 'avatarIcon', 'bio', 'defaultCity'
+        ])
+        && validPrivateProfile(request.resource.data.profile)
+        && request.resource.data.settings is map
+        && request.resource.data.favorites is list
+        && request.resource.data.searchHistory is list
+        && request.resource.data.searchableName is string
+        && request.resource.data.searchableName.size() <= 120
+        && request.resource.data.searchableEmail is string
+        && request.resource.data.searchableEmail.size() <= 254
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isSelf(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'profile', 'settings', 'favorites', 'searchHistory',
+          'searchableName', 'searchableEmail', 'updatedAt'
+        ])
+        && resource.data.profile is map
         && request.resource.data.profile is map
-        && authEmailMatches(request.resource.data.profile.email);
+        && request.resource.data.profile.diff(resource.data.profile).affectedKeys().hasOnly([
+          'displayName', 'email', 'avatar', 'avatarIcon', 'bio', 'defaultCity'
+        ])
+        && validPrivateProfile(request.resource.data.profile)
+        && request.resource.data.settings is map
+        && request.resource.data.favorites is list
+        && request.resource.data.searchHistory is list
+        && request.resource.data.searchableName is string
+        && request.resource.data.searchableName.size() <= 120
+        && request.resource.data.searchableEmail is string
+        && request.resource.data.searchableEmail.size() <= 254
+        && request.resource.data.updatedAt == request.time;
+
+      // Append-only account security events, readable only by this account owner.
+      match /securityEvents/{eventId} {
+        allow read: if isSelf(userId);
+        allow create: if isSelf(userId)
+          && request.resource.data.keys().hasOnly([
+            'type', 'provider', 'device', 'platform', 'emailVerified', 'createdAt', 'detail'
+          ])
+          && request.resource.data.keys().hasAll([
+            'type', 'provider', 'device', 'platform', 'emailVerified', 'createdAt', 'detail'
+          ])
+          && request.resource.data.type in [
+            'sign_in', 'account_created', 'email_verification_sent', 'email_verified',
+            'password_changed', 'mfa_enabled', 'mfa_disabled', 'sign_out'
+          ]
+          && request.resource.data.provider is string && request.resource.data.provider.size() <= 80
+          && request.resource.data.device is string && request.resource.data.device.size() <= 120
+          && request.resource.data.platform is string && request.resource.data.platform.size() <= 40
+          && request.resource.data.emailVerified is bool
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.detail is string && request.resource.data.detail.size() <= 120;
+        allow update, delete: if false;
+      }
+
+      // Browser/device metadata. This is not a remote token-revocation mechanism.
+      match /securitySessions/{deviceId} {
+        allow read: if isSelf(userId);
+        allow create: if isSelf(userId)
+          && request.resource.data.keys().hasOnly([
+            'deviceId', 'deviceLabel', 'browser', 'platform', 'createdAt', 'lastSeenAt'
+          ])
+          && request.resource.data.keys().hasAll([
+            'deviceId', 'deviceLabel', 'browser', 'platform', 'createdAt', 'lastSeenAt'
+          ])
+          && request.resource.data.deviceId == deviceId
+          && request.resource.data.deviceLabel is string && request.resource.data.deviceLabel.size() <= 90
+          && request.resource.data.browser is string && request.resource.data.browser.size() <= 40
+          && request.resource.data.platform is string && request.resource.data.platform.size() <= 40
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.lastSeenAt == request.time;
+        allow update: if isSelf(userId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeenAt'])
+          && request.resource.data.deviceId == deviceId
+          && request.resource.data.lastSeenAt == request.time;
+        allow delete: if isSelf(userId);
+      }
     }
 
     // Device-specific FCM tokens are private and writable only by their owner.
@@ -110,11 +206,47 @@ service cloud.firestore {
         && request.resource.data.updatedAt is timestamp;
     }
 
-    // Searchable public card. Email must always match Firebase Authentication.
+    // Searchable public card. Only known profile fields can be created or changed.
     match /publicProfiles/{userId} {
       allow read: if signedIn();
-      allow create, update: if isSelf(userId)
-        && authEmailMatches(request.resource.data.email);
+      allow create: if isSelf(userId)
+        && request.resource.data.keys().hasOnly([
+          'uid', 'displayName', 'searchableName', 'email', 'emailVerified', 'searchableEmail',
+          'avatar', 'avatarIcon', 'registeredAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'uid', 'displayName', 'searchableName', 'email', 'emailVerified', 'searchableEmail',
+          'avatar', 'avatarIcon', 'registeredAt', 'updatedAt'
+        ])
+        && request.resource.data.uid == userId
+        && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 48
+        && request.resource.data.searchableName is string && request.resource.data.searchableName.size() <= 120
+        && request.resource.data.email is string && request.resource.data.email.size() <= 254
+        && authEmailMatches(request.resource.data.email)
+        && request.resource.data.emailVerified is bool
+        && request.resource.data.emailVerified == request.auth.token.email_verified
+        && request.resource.data.searchableEmail is string && request.resource.data.searchableEmail.size() <= 254
+        && (request.resource.data.avatar == null || (request.resource.data.avatar is string && request.resource.data.avatar.size() <= 150000))
+        && (request.resource.data.avatarIcon == null || (request.resource.data.avatarIcon is string && request.resource.data.avatarIcon.size() <= 80))
+        && request.resource.data.registeredAt is timestamp
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isSelf(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'uid', 'displayName', 'searchableName', 'email', 'emailVerified', 'searchableEmail',
+          'avatar', 'avatarIcon', 'registeredAt', 'updatedAt'
+        ])
+        && request.resource.data.uid == userId
+        && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 48
+        && request.resource.data.searchableName is string && request.resource.data.searchableName.size() <= 120
+        && request.resource.data.email is string && request.resource.data.email.size() <= 254
+        && authEmailMatches(request.resource.data.email)
+        && request.resource.data.emailVerified is bool
+        && request.resource.data.emailVerified == request.auth.token.email_verified
+        && request.resource.data.searchableEmail is string && request.resource.data.searchableEmail.size() <= 254
+        && (request.resource.data.avatar == null || (request.resource.data.avatar is string && request.resource.data.avatar.size() <= 150000))
+        && (request.resource.data.avatarIcon == null || (request.resource.data.avatarIcon is string && request.resource.data.avatarIcon.size() <= 80))
+        && request.resource.data.registeredAt is timestamp
+        && request.resource.data.updatedAt == request.time;
       allow delete: if isSelf(userId);
     }
 

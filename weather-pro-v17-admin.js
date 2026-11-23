@@ -24,7 +24,7 @@
     }catch(_){}
     return null;
   }
-  function isOwner(){const u=authUser();return !!u&&String(u.email||'').trim().toLowerCase()===OWNER_EMAIL;}
+  function isOwner(){const u=authUser();return !!u&&u.emailVerified===true&&String(u.email||'').trim().toLowerCase()===OWNER_EMAIL;}
   function db(){try{return typeof fbDb!=='undefined'?fbDb:null;}catch(_){return null;}}
   function notify(message,isError=false){if(typeof window.showNotification==='function')window.showNotification(message,isError);else console[isError?'error':'info'](message);}
   function esc(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
@@ -117,8 +117,11 @@
     const target=profileRows.find(p=>p.uid===uid);if(!target){notify('Профиль не найден в текущем списке.',true);return;}
     const reason=window.prompt(action==='suspend'?'Причина приостановки доступа к Firestore:':'Причина восстановления доступа (необязательно):','');
     if(reason===null)return;
-    if(action==='suspend'&&!reason.trim()){notify('Укажи причину приостановки.','error');return;}
+    if(action==='suspend'&&!reason.trim()){notify('Укажи причину приостановки.',true);return;}
     if(reason.length>300){notify('Причина должна быть не длиннее 300 символов.',true);return;}
+    if(typeof window.wp20ReauthenticateFounder!=='function'){notify('Модуль повторной проверки личности недоступен. Действие отменено.',true);return;}
+    const verified=await window.wp20ReauthenticateFounder('Подтвердите личность основателя перед изменением доступа пользователя.');
+    if(!verified)return;
     const me=authUser();const batch=db().batch();
     const statusRef=db().collection('wpAdminSuspensions').doc(uid);
     const auditRef=db().collection('wpAdminAudit').doc();

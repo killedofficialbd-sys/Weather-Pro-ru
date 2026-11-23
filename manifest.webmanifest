@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Weather Pro V16.2.2 — Ultimate",
-  "short_name": "Weather Pro V16.2.2",
-  "description": "Weather Pro V16.2.2: интеллектуальная погода, карты, 3D Земля, AI, социальная система и диагностика.",
+  "name": "Weather Pro V20 — Security Center",
+  "short_name": "Weather Pro V20",
+  "description": "Weather Pro V20: погода, карты, социальная система и центр безопасности аккаунта.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -7,7 +7,7 @@ let activeChatId = null, activeChatUnsubscribe = null, activeChatsUnsubscribe = 
 let activeChatOtherReadAt = null;
 let activeChatOtherDeliveredAt = null;
 let activeRequestsUnsubscribes = [], activeFriendshipsUnsubscribe = null;
-let activeChatOtherUid = null, activeChatOtherEmail = null, activeChatMessagesCache = [];
+let activeChatOtherUid = null, activeChatOtherEmail = null, activeChatOtherEmailVerified = false, activeChatMessagesCache = [];
 let socialFriendIds = new Set(), socialRequestDocs = new Map();
 const socialEsc = value => esc(String(value == null ? '' : value));
 function socialAvatar(person){
@@ -36,7 +36,7 @@ function stopSocialListeners(){
   activeRequestsUnsubscribes.forEach(unsub=>{try{unsub();}catch(_){}});activeRequestsUnsubscribes=[];
   if(activeFriendshipsUnsubscribe){activeFriendshipsUnsubscribe();activeFriendshipsUnsubscribe=null;}
   if(typeof wpPushSetChatPresence==='function' && activeChatId) wpPushSetChatPresence(activeChatId,false);
-  activeChatId=null;activeChatOtherUid=null;activeChatOtherEmail=null;activeChatMessagesCache=[];activeChatOtherReadAt=null;activeChatOtherDeliveredAt=null;
+  activeChatId=null;activeChatOtherUid=null;activeChatOtherEmail=null;activeChatOtherEmailVerified=false;activeChatMessagesCache=[];activeChatOtherReadAt=null;activeChatOtherDeliveredAt=null;
   socialFriendIds=new Set();socialRequestDocs=new Map();
   const msg=$('chatMessages');if(msg)msg.innerHTML='<div class="person-empty">Выберите друга, чтобы начать общение</div>';
   const list=$('chatList');if(list)list.innerHTML='<div class="person-empty">Диалоги появятся после первого сообщения</div>';
@@ -109,7 +109,7 @@ async function removeFriend(friendUid){
     if(!matches.length)throw new Error('Дружба уже отсутствует');
     await batch.commit();
     socialNotice('Пользователь удалён из друзей');
-    if(activeChatOtherUid===friendUid){if(typeof wpPushSetChatPresence==='function'&&activeChatId)wpPushSetChatPresence(activeChatId,false);if(activeChatUnsubscribe)activeChatUnsubscribe();if(activeChatReadUnsubscribe)activeChatReadUnsubscribe();activeChatUnsubscribe=null;activeChatReadUnsubscribe=null;activeChatId=null;activeChatOtherUid=null;activeChatOtherEmail=null;activeChatMessagesCache=[];activeChatOtherReadAt=null;activeChatOtherDeliveredAt=null;showPage('people');}
+    if(activeChatOtherUid===friendUid){if(typeof wpPushSetChatPresence==='function'&&activeChatId)wpPushSetChatPresence(activeChatId,false);if(activeChatUnsubscribe)activeChatUnsubscribe();if(activeChatReadUnsubscribe)activeChatReadUnsubscribe();activeChatUnsubscribe=null;activeChatReadUnsubscribe=null;activeChatId=null;activeChatOtherUid=null;activeChatOtherEmail=null;activeChatOtherEmailVerified=false;activeChatMessagesCache=[];activeChatOtherReadAt=null;activeChatOtherDeliveredAt=null;showPage('people');}
   }catch(e){socialNotice('Не удалось удалить из друзей: '+(e.code||e.message),true);}
 }
 function renderFriendRequests(uid){
@@ -155,7 +155,7 @@ async function renderFriends(uid, docs){
   if(!fbUser||fbUser.uid!==uid)return;
   entries.forEach((other,i)=>{
     const p=profiles[i]?.data()||{},name=p.displayName||'Пользователь',el=document.createElement('div');el.className='social-person';
-    el.innerHTML=`${socialAvatar({displayName:name,avatar:p.avatar})}<div class="social-person-info"><strong>${socialEsc(name)}${window.wp17FounderBadgeMarkup?.(p.email)||''}</strong><small>${socialEsc(p.email||'Друг Weather Pro')}</small></div><div class="social-actions"><button type="button" data-action="chat">Написать</button><button class="muted" type="button" data-action="remove">Удалить</button></div>`;
+    el.innerHTML=`${socialAvatar({displayName:name,avatar:p.avatar})}<div class="social-person-info"><strong>${socialEsc(name)}${window.wp17FounderBadgeMarkup?.(p.email,p.emailVerified)||''}</strong><small>${socialEsc(p.email||'Друг Weather Pro')}</small></div><div class="social-actions"><button type="button" data-action="chat">Написать</button><button class="muted" type="button" data-action="remove">Удалить</button></div>`;
     el.querySelector('[data-action="chat"]').addEventListener('click',()=>openChat(other,name));
     el.querySelector('[data-action="remove"]').addEventListener('click',()=>removeFriend(other));
     box.appendChild(el);
@@ -206,7 +206,7 @@ function startChatListListener(uid){
       const last=String(data.lastMessage||'').slice(0,100);
       const updated=data.updatedAt?.toDate?data.updatedAt.toDate():null;
       const time=updated?updated.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'';
-      el.innerHTML=`${socialAvatar({displayName:profile.displayName||'Друг',avatar:profile.avatar})}<div class="social-person-info"><strong>${socialEsc(profile.displayName||'Друг')}${window.wp17FounderBadgeMarkup?.(profile.email)||''}</strong><small class="chat-list-meta">${socialEsc(last||'Откройте диалог')}${time?' · '+time:''}</small></div>${unread?`<span class="wp-chat-count">${unread>99?'99+':unread}</span>`:''}<div class="social-actions"><button type="button">Открыть</button></div>`;
+      el.innerHTML=`${socialAvatar({displayName:profile.displayName||'Друг',avatar:profile.avatar})}<div class="social-person-info"><strong>${socialEsc(profile.displayName||'Друг')}${window.wp17FounderBadgeMarkup?.(profile.email,profile.emailVerified)||''}</strong><small class="chat-list-meta">${socialEsc(last||'Откройте диалог')}${time?' · '+time:''}</small></div>${unread?`<span class="wp-chat-count">${unread>99?'99+':unread}</span>`:''}<div class="social-actions"><button type="button">Открыть</button></div>`;
       el.querySelector('button').addEventListener('click',()=>openChat(other,profile.displayName||'Друг'));
       box.appendChild(el);
     }
@@ -231,8 +231,8 @@ async function openChat(otherUid, otherName){
     await ref.set({members:[uid,otherUid].sort()},{merge:true});
     if(activeChatUnsubscribe){activeChatUnsubscribe();activeChatUnsubscribe=null;}
     if(activeChatReadUnsubscribe){activeChatReadUnsubscribe();activeChatReadUnsubscribe=null;}
-    activeChatId=id;activeChatOtherUid=otherUid;activeChatOtherEmail=String(otherProfile.email||'');activeChatMessagesCache=[];activeChatOtherReadAt=null;activeChatOtherDeliveredAt=null;
-    const chatTitle=$('chatTitle');if(chatTitle)chatTitle.innerHTML=`${socialEsc(otherName||otherProfile.displayName||'Чат')}${window.wp17FounderBadgeMarkup?.(activeChatOtherEmail)||''}`;
+    activeChatId=id;activeChatOtherUid=otherUid;activeChatOtherEmail=String(otherProfile.email||'');activeChatOtherEmailVerified=otherProfile.emailVerified===true;activeChatMessagesCache=[];activeChatOtherReadAt=null;activeChatOtherDeliveredAt=null;
+    const chatTitle=$('chatTitle');if(chatTitle)chatTitle.innerHTML=`${socialEsc(otherName||otherProfile.displayName||'Чат')}${window.wp17FounderBadgeMarkup?.(activeChatOtherEmail,activeChatOtherEmailVerified)||''}`;
     $('chatSubtitle').textContent='Личная переписка';
     $('chatMessages').innerHTML='<div class="person-empty">Загружаем сообщения…</div>';
     if($('chatSearchInput'))$('chatSearchInput').value='';
@@ -267,7 +267,7 @@ function renderChatMessages(){
     const wasRead=mine&&activeChatOtherReadAt&&m.createdAt?.toMillis&&m.createdAt.toMillis()<=activeChatOtherReadAt.toMillis();
     const wasDelivered=mine&&activeChatOtherDeliveredAt&&m.createdAt?.toMillis&&m.createdAt.toMillis()<=activeChatOtherDeliveredAt.toMillis();
     const senderEmail=mine?(fbUser?.email||''):activeChatOtherEmail;
-    const senderMark=window.wp17FounderBadgeMarkup?.(senderEmail)||'';
+    const senderMark=window.wp17FounderBadgeMarkup?.(senderEmail,mine?fbUser?.emailVerified===true:activeChatOtherEmailVerified)||'';
     const senderName=socialEsc(mine?'Вы':String(m.senderName||'Друг'));
     const sentAt=socialEsc(date?date.toLocaleString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'');
     const delivery=mine?(wasRead?' · Прочитано':wasDelivered?' · Доставлено':' · Отправлено'):'';

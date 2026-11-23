@@ -54,7 +54,7 @@
     setText('wp17SystemScoreMeta',`${healthy} из ${checks.length} проверок доступны`);
     setText('wp17SystemState',score>=75?'Система в рабочем состоянии':score>=50?'Есть ограничения':'Требуется внимание');
     setText('wp17SystemCheckedAt',new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'}));
-    setText('wp17CurrentVersion','V18.0 · Static Web');
+    setText('wp17CurrentVersion','V20.0 · Static Web');
     const auth=checks.find(x=>x.label==='Аккаунт');
     setText('wp17AccountState',auth.ok?(isFounder()?'Основатель':'Подключён'):'Гость');
     setText('wp17NetworkState',navigator.onLine?'Онлайн':'Офлайн');
