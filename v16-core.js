@@ -7,6 +7,7 @@
   const getUid=()=>{try{return typeof fbUser!=='undefined'&&fbUser?.uid?fbUser.uid:'guest';}catch(_){return 'guest';}};
   const AI_PREFIX='wp16_ai_history_';
   let aiCloudTimer=null, aiHistoryCache=[], aiSpeechRecognition=null, olderChat=[], olderChatCursor=null, olderChatBusy=false;
+  let wp16PushBusy=false, wp16PushMessageUnsubscribe=null;
   let aiHistoryOwner='';
   let aiRestoreVersion=0;
 
@@ -179,21 +180,88 @@
   }
 
   async function enablePush(){
-    const status=$('wp16PushStatus');const report=msg=>{if(status)status.textContent=msg;};
-    if(getUid()==='guest'||typeof fbDb==='undefined'||!fbDb){report('Войдите в аккаунт Weather Pro для регистрации устройства.');window.showNotification?.('Сначала войдите в аккаунт',true);return;}
-    if(!CFG.vapidKey){report('Не задан VAPID public key. Добавьте его в v16/v16-config.js из Firebase Console → Project settings → Cloud Messaging.');window.showNotification?.('Для Push нужен VAPID key Firebase',true);return;}
-    if(!('Notification'in window)||!('serviceWorker'in navigator)||typeof firebase==='undefined'||!firebase.messaging){report('Этот браузер не поддерживает Firebase Web Push.');return;}
-    if(!isSecureContext){report('Push работает только на HTTPS (или localhost).');return;}
+    const status=$('wp16PushStatus');
+    const report=msg=>{if(status)status.textContent=msg;};
+    if(wp16PushBusy)return;
+    if(getUid()==='guest'||typeof fbDb==='undefined'||!fbDb){
+      report('Войдите в аккаунт Weather Pro для регистрации устройства.');
+      window.showNotification?.('Сначала войдите в аккаунт',true);
+      return;
+    }
+    if(!CFG.vapidKey){
+      report('Не задан публичный VAPID-ключ. Добавьте его в v16-config.js из Firebase Console → Project settings → Cloud Messaging.');
+      window.showNotification?.('Для регистрации FCM нужен публичный VAPID-ключ Firebase',true);
+      return;
+    }
+    if(!('Notification'in window)||typeof Notification.requestPermission!=='function'||!('serviceWorker'in navigator)||typeof firebase==='undefined'||typeof firebase.messaging!=='function'){
+      report('Этот браузер не поддерживает необходимые API для Firebase Web Push.');
+      return;
+    }
+    if(window.isSecureContext===false){
+      report('Push работает только на HTTPS (или localhost).');
+      return;
+    }
+    if(!window.crypto?.subtle||typeof TextEncoder==='undefined'){
+      report('Браузер не предоставляет Web Crypto API, необходимый для безопасного идентификатора устройства.');
+      return;
+    }
+
+    wp16PushBusy=true;
+    const uid=getUid();
     try{
-      const permission=await Notification.requestPermission();if(permission!=='granted'){report('Разрешение на уведомления не выдано.');return;}
-      const supported=await firebase.messaging.isSupported().catch(()=>true);if(!supported)throw new Error('Firebase Messaging не поддерживается этим браузером');
-      const registration=await navigator.serviceWorker.ready;const messaging=firebase.messaging();
-      const token=await messaging.getToken({vapidKey:CFG.vapidKey,serviceWorkerRegistration:registration});if(!token)throw new Error('Firebase не выдал FCM token');
-      const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));const docId=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');
-      await fbDb.collection('users').doc(getUid()).collection('devices').doc(docId).set({token,platform:'web',userAgent:String(navigator.userAgent||'').slice(0,240),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
-      messaging.onMessage(payload=>{const title=payload.notification?.title||'Weather Pro';const body=payload.notification?.body||'Новое уведомление';if(window.wpPushShowBrowserNotification)window.wpPushShowBrowserNotification(title,body,payload.data||{});else window.showNotification?.(`${title}: ${body}`);});
-      report('Push включён для этого браузера. Сервер отправит уведомление при новом сообщении.');window.showNotification?.('Push-устройство зарегистрировано');
-    }catch(error){console.warn('[WeatherPro/V16/Push]',error);report('Не удалось включить Push: '+(error.code||error.message));window.showNotification?.('Ошибка Push: '+(error.code||error.message),true);}
+      // The compat API exposes isSupported() as a synchronous boolean. Promise.resolve
+      // also keeps this check compatible with SDK builds that return a Promise.
+      if(typeof firebase.messaging.isSupported!=='function'){
+        throw new Error('В загруженной версии Firebase Messaging отсутствует проверка isSupported().');
+      }
+      const supported=await Promise.resolve(firebase.messaging.isSupported());
+      if(supported!==true)throw new Error('Firebase Messaging не поддерживается этим браузером или устройством.');
+
+      const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+      if(permission!=='granted'){
+        report(permission==='denied'?'Разрешение заблокировано в настройках браузера.':'Разрешение на системные уведомления не выдано.');
+        return;
+      }
+
+      // Register explicitly instead of assuming another screen has already done it.
+      const registered=await navigator.serviceWorker.register('./sw.js',{scope:'./'});
+      const readyRegistration=registered.active?registered:await navigator.serviceWorker.ready;
+      if(!readyRegistration?.active)throw new Error('Service Worker ещё не активирован. Обновите страницу и повторите попытку.');
+      if(readyRegistration.scope!==registered.scope)throw new Error('Активный Service Worker имеет другую область действия. Перезагрузите страницу.');
+
+      const messaging=firebase.messaging();
+      if(!messaging||typeof messaging.getToken!=='function')throw new Error('Firebase Messaging не удалось инициализировать.');
+      const token=await messaging.getToken({vapidKey:CFG.vapidKey,serviceWorkerRegistration:readyRegistration});
+      if(!token)throw new Error('Firebase не выдал FCM-токен. Проверьте конфигурацию Cloud Messaging.');
+      if(uid!==getUid())throw new Error('Аккаунт изменился во время регистрации. Повторите попытку.');
+
+      const digest=await window.crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
+      const docId=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');
+      await fbDb.collection('users').doc(uid).collection('devices').doc(docId).set({
+        token,platform:'web',userAgent:String(navigator.userAgent||'').slice(0,240),
+        updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+      },{merge:true});
+
+      if(typeof messaging.onMessage==='function'){
+        try{wp16PushMessageUnsubscribe?.();}catch(_){}
+        wp16PushMessageUnsubscribe=messaging.onMessage(payload=>{
+          const title=payload.notification?.title||'Weather Pro';
+          const body=payload.notification?.body||'Новое уведомление';
+          if(window.wpPushShowBrowserNotification)window.wpPushShowBrowserNotification(title,body,payload.data||{});
+          else window.showNotification?.(`${title}: ${body}`);
+        });
+      }
+
+      report('FCM-устройство зарегистрировано. Автоматическая отправка Push при новых событиях требует отдельного сервера-отправителя; в этой статической сборке он не включён.');
+      window.showNotification?.('FCM-устройство зарегистрировано');
+    }catch(error){
+      console.warn('[WeatherPro/V16/Push]',error);
+      const message=String(error?.message||error?.code||'неизвестная ошибка');
+      report('Не удалось зарегистрировать Push: '+message);
+      window.showNotification?.('Ошибка Push: '+message,true);
+    }finally{
+      wp16PushBusy=false;
+    }
   }
   window.wp16EnablePushNotifications=enablePush;
 

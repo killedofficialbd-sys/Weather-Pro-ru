@@ -1,4 +1,4 @@
-const VERSION = 'weather-pro-v20-security-center';
+const VERSION = 'weather-pro-v20.1-push-fix';
 const SHELL_CACHE = `${VERSION}-shell`;
 const DATA_CACHE = `${VERSION}-weather`;
 // Firebase Messaging is used only for background Web Push. No Storage SDK is loaded.

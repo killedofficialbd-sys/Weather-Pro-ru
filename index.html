@@ -3770,7 +3770,7 @@ body.wp13-ai-lock{padding-bottom:0!important}
     </div>
     <div class="wp10-settings-tip">Системные уведомления требуют разрешения браузера. Пока приложение закрыто, доставка push-сообщений зависит от поддержки браузера и отдельного push-сервера; в текущей сборке работают уведомления во время проверок прогноза, когда приложение активно.</div>
     <div class="wp6-actions" style="margin-top:12px;margin-bottom:10px"><button type="button" class="wp6-action" onclick="wp10EnableNotifications()"><i class="fa-solid fa-bell"></i> Разрешить и проверить уведомления</button><button type="button" class="wp6-action" onclick="wp16EnablePushNotifications()"><i class="fa-solid fa-cloud-arrow-up"></i> Включить push в фоне</button></div>
-    <div id="wp16PushStatus" class="wp16-inline-status">Фоновая доставка требует VAPID-ключ Firebase Messaging и развёрнутую Cloud Function.</div>
+    <div id="wp16PushStatus" class="wp16-inline-status">Регистрация FCM-устройства доступна на HTTPS. Автоматическая отправка Push при закрытом приложении требует отдельного сервера-отправителя, которого нет в этой статической сборке.</div>
     <div class="settings-group">
       <h3 class="settings-title"><svg class="icon"><use href="#i-database"/></svg> <span data-i18n="settings_data">Данные</span></h3>
       <div class="settings-options">
@@ -4103,7 +4103,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </script>
 
 <script src="./v16-config.js?v=16.2.2"></script>
-<script src="./v16-core.js?v=16.2.2"></script>
+<script src="./v16-core.js?v=20.1.0"></script>
 <script src="./v16-enhancements.js?v=16.2.2"></script>
 <script src="./weather-pro-v17-admin.js?v=18.0"></script>
 <script src="./weather-pro-v18-founder-ops.js?v=18.0"></script>
