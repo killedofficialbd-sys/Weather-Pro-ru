@@ -266,6 +266,7 @@
   window.wp16EnablePushNotifications=enablePush;
 
   // Paginated chat history: the live listener continues to track the newest 200 messages.
+  window.wp16GetOlderChatMessages=()=>olderChat.slice();
   const originalRender=window.renderChatMessages;
   if(typeof originalRender==='function'){
     window.renderChatMessages=function(){

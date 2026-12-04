@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Weather Pro V20 — Security Center & Weather Intelligence</title>
+<title>Weather Pro V21 — Weather Intelligence & Messenger</title>
 <meta name="theme-color" content="#081426">
 <link rel="stylesheet" href="./v16-ui.css?v=16.2.2">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -13,7 +13,8 @@
 <link rel="stylesheet" href="./weather-pro-v17-admin.css?v=17.1.1">
 <link rel="stylesheet" href="./weather-pro-v18-founder-ops.css?v=18.0">
 <link rel="stylesheet" href="./weather-pro-v20-security.css?v=20.0">
-<meta name="description" content="Weather Pro V20 — статическая веб-платформа погоды с Security Center, усиленной защитой аккаунтов и Firestore.">
+<link rel="stylesheet" href="./weather-pro-v21-messaging.css?v=21.0.0">
+<meta name="description" content="Weather Pro V21 — погодная платформа с личными чатами, фото, видео, голосовыми сообщениями и WebRTC-звонками.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%231e40af'/%3E%3Cstop offset='1' stop-color='%2360a5fa'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='116' fill='%230a0e17'/%3E%3Crect x='26' y='26' width='460' height='460' rx='94' fill='url(%23g)'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='17' stroke-linecap='round'%3E%3Ccircle cx='196' cy='186' r='52'/%3E%3Cpath d='M196 92v26M196 254v26M102 186h26M264 186h26'/%3E%3C/g%3E%3Cpath d='M356 396H236a58 58 0 0 1-9-115 78 78 0 0 1 150 17 52 52 0 0 1-21 98z' fill='%23fff'/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -3637,14 +3638,51 @@ body.wp13-ai-lock{padding-bottom:0!important}
     <div id="wpNotificationList" class="wp-notification-list"><div class="person-empty">Загрузка уведомлений…</div></div>
   </section>
 </div>
-<div id="chat-page" class="page">
-  <div class="people-card chat-shell">
-    <div class="chat-top"><button class="btn btn-secondary" onclick="showPage('people')">← Люди</button><div><h2 id="chatTitle" class="card-title">Сообщения</h2><div id="chatSubtitle" class="person-email">Личные сообщения Weather Pro</div></div></div>
-    <input id="chatSearchInput" class="form-input" type="search" aria-label="Поиск по сообщениям чата" placeholder="Поиск по сообщениям…" oninput="filterChatMessages()" style="margin-bottom:10px">
-    <button id="wp16LoadOlderChat" class="wp16-outline-button wp16-load-older" type="button" onclick="wp16LoadOlderChatMessages()" hidden><i class="fa-solid fa-clock-rotate-left"></i> Загрузить более старые сообщения</button>
-    <div id="chatMessages" class="chat-messages"><div class="person-empty">Выберите друга, чтобы начать общение</div></div>
-    <form class="chat-compose" onsubmit="sendChatMessage(event)"><input id="chatMessageInput" aria-label="Текст нового сообщения" class="form-input" maxlength="2000" placeholder="Напишите сообщение…" autocomplete="off"><button class="btn" type="submit">Отправить</button></form>
-  </div>
+<div id="chat-page" class="page wp21-chat-page">
+  <section class="people-card chat-shell wp21-chat-shell" aria-label="Личный чат Weather Pro">
+    <header class="wp21-chat-topbar">
+      <button class="wp21-chat-back" type="button" onclick="showPage('people')" aria-label="Назад к людям" title="Назад"><i class="fa-solid fa-arrow-left"></i></button>
+      <div class="wp21-chat-peer">
+        <div class="wp21-chat-peer-avatar" aria-hidden="true"><i class="fa-solid fa-user"></i></div>
+        <div class="wp21-chat-peer-copy"><h2 id="chatTitle" class="card-title">Сообщения</h2><div id="chatSubtitle" class="person-email">Личная переписка Weather Pro</div></div>
+      </div>
+      <div class="wp21-chat-actions" role="group" aria-label="Действия чата">
+        <button id="wp21AudioCallButton" class="wp21-chat-action" type="button" aria-label="Голосовой звонок" title="Голосовой звонок"><i class="fa-solid fa-phone"></i></button>
+        <button id="wp21VideoCallButton" class="wp21-chat-action" type="button" aria-label="Видеозвонок" title="Видеозвонок"><i class="fa-solid fa-video"></i></button>
+      </div>
+    </header>
+    <input id="chatSearchInput" class="form-input wp21-chat-search" type="search" aria-label="Поиск по сообщениям чата" placeholder="Поиск по переписке…" oninput="filterChatMessages()">
+    <button id="wp16LoadOlderChat" class="wp16-outline-button wp16-load-older wp21-load-older" type="button" onclick="wp16LoadOlderChatMessages()" hidden><i class="fa-solid fa-clock-rotate-left"></i> Загрузить более старые сообщения</button>
+    <div id="chatMessages" class="chat-messages wp21-chat-messages" role="log" aria-live="polite" aria-label="Сообщения чата"><div class="person-empty">Выберите друга, чтобы начать общение</div></div>
+    <div id="wp21RecordingNote" class="wp21-recording-note" hidden><i class="fa-solid fa-microphone-lines"></i> Идёт запись голосового сообщения…</div>
+    <div id="wp21VideoNotePanel" hidden>
+      <div class="wp21-video-note-preview-wrap"><video id="wp21VideoNotePreview" autoplay muted playsinline></video></div>
+      <div class="wp21-video-note-info">
+        <strong><i class="fa-solid fa-circle-dot"></i> Видеосообщение</strong>
+        <small id="wp21VideoNoteStatus">Подготовка камеры…</small>
+        <small>Длительность: <span id="wp21VideoNoteTimer">00:00</span> · максимум 60 секунд</small>
+        <div class="wp21-video-note-controls">
+          <button id="wp21VideoNoteCancel" class="danger" type="button">Отмена</button>
+          <button id="wp21VideoNoteStop" class="primary" type="button" hidden>Готово</button>
+          <button id="wp21VideoNoteAgain" type="button" hidden>Перезаписать</button>
+          <button id="wp21VideoNoteSend" class="primary" type="button" hidden>Отправить кружок</button>
+        </div>
+      </div>
+    </div>
+    <form class="wp21-chat-composer" onsubmit="sendChatMessage(event)" autocomplete="off">
+      <div class="wp21-compose-tools" role="group" aria-label="Вложения">
+        <button id="wp21AttachButton" class="wp21-tool" type="button" aria-label="Прикрепить файл" title="Файл"><i class="fa-solid fa-paperclip"></i></button>
+        <button id="wp21PhotoButton" class="wp21-tool" type="button" aria-label="Фото или видео" title="Фото / видео"><i class="fa-regular fa-image"></i></button>
+        <button id="wp21VoiceButton" class="wp21-tool" type="button" aria-label="Записать голосовое" title="Голосовое"><i class="fa-solid fa-microphone"></i></button>
+        <button id="wp21VideoNoteButton" class="wp21-tool" type="button" aria-label="Записать видеосообщение" title="Видеосообщение-кружок"><i class="fa-solid fa-circle-play"></i></button>
+      </div>
+      <div class="wp21-compose-input"><textarea id="chatMessageInput" rows="1" maxlength="2000" placeholder="Сообщение…  Enter — отправить, Shift + Enter — новая строка" aria-label="Текст сообщения"></textarea></div>
+      <button id="wp21SendButton" class="wp21-send-button" type="submit" aria-label="Отправить сообщение" title="Отправить"><i class="fa-solid fa-paper-plane"></i></button>
+      <input id="wp21FileInput" type="file" hidden multiple accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.zip">
+      <input id="wp21MediaInput" type="file" hidden multiple accept="image/*,video/*">
+    </form>
+    <div id="wp21UploadProgress" class="wp21-upload-progress" hidden><span id="wp21UploadProgressBar"></span></div>
+  </section>
 </div>
 
 <div id="auth-page" class="page">
@@ -4102,6 +4140,36 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
+<div id="wp21CallLayer" hidden role="dialog" aria-modal="true" aria-label="Звонок">
+  <div class="wp21-call-card">
+    <div class="wp21-call-avatar"><i class="fa-solid fa-user"></i></div>
+    <div id="wp21CallPeerName" class="wp21-call-title">Звонок</div>
+    <div id="wp21CallStatus" class="wp21-call-status">Соединение…</div>
+    <div id="wp21CallVideos" class="wp21-call-videos" hidden>
+      <video id="wp21RemoteVideo" autoplay playsinline></video>
+      <video id="wp21LocalVideo" autoplay playsinline muted></video>
+    </div>
+    <audio id="wp21RemoteAudio" autoplay></audio>
+    <div class="wp21-call-controls">
+      <button id="wp21MuteCallButton" class="wp21-call-control" type="button" aria-label="Выключить микрофон" title="Микрофон"><i class="fa-solid fa-microphone"></i></button>
+      <button id="wp21CameraCallButton" class="wp21-call-control" type="button" aria-label="Выключить камеру" title="Камера"><i class="fa-solid fa-video"></i></button>
+      <button id="wp21EndCallButton" class="wp21-call-control end" type="button" aria-label="Завершить звонок" title="Завершить"><i class="fa-solid fa-phone-slash"></i></button>
+    </div>
+    <div class="wp21-call-security"><i class="fa-solid fa-shield-halved"></i> WebRTC · защищённый транспорт DTLS-SRTP</div>
+    <div class="wp21-call-error" id="wp21CallError"></div>
+  </div>
+</div>
+<div id="wp21IncomingCallLayer" hidden role="dialog" aria-modal="true" aria-label="Входящий звонок">
+  <div class="wp21-incoming-card">
+    <div class="wp21-call-avatar"><i class="fa-solid fa-phone-volume"></i></div>
+    <div id="wp21IncomingCallerName" class="wp21-call-title">Входящий звонок</div>
+    <div id="wp21IncomingCallType" class="wp21-call-status">Голосовой звонок</div>
+    <div class="wp21-incoming-actions">
+      <button id="wp21DeclineCallButton" class="wp21-call-control end" type="button" aria-label="Отклонить звонок"><i class="fa-solid fa-phone-slash"></i></button>
+      <button id="wp21AcceptCallButton" class="wp21-call-control" style="background:#059669;border-color:#059669" type="button" aria-label="Принять звонок"><i class="fa-solid fa-phone"></i></button>
+    </div>
+  </div>
+</div>
 <script src="./v16-config.js?v=16.2.2"></script>
 <script src="./v16-core.js?v=20.1.0"></script>
 <script src="./v16-enhancements.js?v=16.2.2"></script>
@@ -4109,5 +4177,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="./weather-pro-v18-founder-ops.js?v=18.0"></script>
 <script src="./weather-pro-v20-security.js?v=20.0"></script>
 
+<script src="./weather-pro-v21-messaging.js?v=21.0.0"></script>
 </body>
 </html>
