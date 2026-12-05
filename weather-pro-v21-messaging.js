@@ -10,11 +10,19 @@
   const MEDIA_CHUNK_CHARS = 380000;
   const MAX_VOICE_MS = 180000;
   const MAX_VIDEO_NOTE_MS = 60000;
+  // STUN discovers peer addresses. A TURN relay can be supplied in the
+  // optional V23 config for networks that block direct peer-to-peer traffic.
   const RTC_CONFIG = {
     iceServers: [
       { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' }
-    ]
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun.cloudflare.com:3478' },
+      ...((Array.isArray(window.WP23_TURN_SERVERS) ? window.WP23_TURN_SERVERS : [])
+        .filter(server => server && server.urls && (String(server.urls).startsWith('turn:') || String(server.urls).startsWith('turns:')))
+        .map(server => ({ urls: server.urls, username: String(server.username || ''), credential: String(server.credential || '') })))
+    ],
+    iceCandidatePoolSize: 4,
+    bundlePolicy: 'max-bundle'
   };
 
   let mediaRecorder = null;
@@ -55,6 +63,20 @@
   let objectUrls = new Map();
   let mediaLoads = new Map();
   let activeMediaChatId = '';
+  let replyTarget = null;
+  let activePinnedMessageId = '';
+  let reactionChatId = '';
+  const reactionUnsubscribers = new Map();
+  const reactionState = new Map();
+  const REACTION_TYPES = {
+    like: { icon: 'fa-thumbs-up', label: 'Нравится' },
+    heart: { icon: 'fa-heart', label: 'Сердце' },
+    laugh: { icon: 'fa-face-laugh', label: 'Смешно' },
+    wow: { icon: 'fa-face-surprise', label: 'Удивлён' },
+    sad: { icon: 'fa-face-sad-tear', label: 'Грустно' }
+  };
+  const publicProfileCache = new Map();
+  const publicProfileLoads = new Map();
 
   const $ = id => document.getElementById(id);
   const safeText = value => String(value == null ? '' : value);
@@ -65,7 +87,8 @@
   };
   const stamp = () => firebase.firestore.FieldValue.serverTimestamp();
   const getUid = () => (typeof fbAuth !== 'undefined' && fbAuth?.currentUser?.uid) || (typeof fbUser !== 'undefined' && fbUser?.uid) || '';
-  const getChatRef = chatId => fbDb.collection('chats').doc(chatId);
+  const chatRefCollections = new Map();
+  const getChatRef = chatId => fbDb.collection(chatRefCollections.get(chatId) || 'chats').doc(chatId);
   const getMediaRef = (chatId, mediaId) => getChatRef(chatId).collection('media').doc(mediaId);
   const isSafeRasterImageType = type => /^image\/(jpeg|png|webp|gif|avif|bmp|x-icon)$/i.test(String(type || ''));
   const cleanName = (name, fallback = 'Файл') => safeText(name || fallback).replace(/[\u0000-\u001f]/g, '').slice(0, 120) || fallback;
@@ -99,8 +122,13 @@
       const reader = new FileReader();
       reader.onload = () => {
         const result = String(reader.result || '');
-        const comma = result.indexOf(',');
-        if (comma < 0) return reject(new Error('Не удалось прочитать файл.'));
+        // MIME types from MediaRecorder may contain commas, for example
+        // video/webm;codecs=vp8,opus. The first comma is therefore NOT
+        // necessarily the data-URL separator; the final comma is.
+        const comma = result.lastIndexOf(',');
+        if (comma < 0 || !/^data:[\s\S]*;base64$/i.test(result.slice(0, comma))) {
+          return reject(new Error('Не удалось прочитать файл: некорректный Base64 data URL.'));
+        }
         resolve(result.slice(comma + 1));
       };
       reader.onerror = () => reject(reader.error || new Error('Ошибка чтения файла.'));
@@ -196,6 +224,126 @@
     await ref.delete().catch(() => {});
   }
 
+  function normalizeBase64(value) {
+    let encoded = safeText(value).trim();
+    // Support both raw Base64 and legacy data-URL / URL-safe Base64 values.
+    const legacyDataMarker = encoded.toLowerCase().lastIndexOf(';base64,');
+    if (legacyDataMarker >= 0) {
+      // Repairs V21 video-note chunks that were saved after splitting the
+      // data URL at the codec-list comma (e.g. "opus;base64,AAA...").
+      encoded = encoded.slice(legacyDataMarker + 8);
+    } else if (/^data:/i.test(encoded)) {
+      const comma = encoded.lastIndexOf(',');
+      if (comma < 0) throw new Error('Вложение содержит некорректный data URL.');
+      encoded = encoded.slice(comma + 1);
+    }
+    encoded = encoded.replace(/[\r\n\t ]+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+    encoded = encoded.replace(/=+$/, '');
+    if (!encoded || !/^[A-Za-z0-9+/]+$/.test(encoded)) {
+      throw new Error('Данные вложения повреждены: недопустимые символы Base64.');
+    }
+    if (encoded.length % 4 === 1) {
+      throw new Error('Данные вложения повреждены: неверная длина Base64.');
+    }
+    return encoded + '='.repeat((4 - encoded.length % 4) % 4);
+  }
+
+  function decodeBase64Bytes(value) {
+    const encoded = normalizeBase64(value);
+    const padding = encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0;
+    const output = new Uint8Array(Math.max(0, (encoded.length / 4) * 3 - padding));
+    const blockSize = 32768; // divisible by four; keeps atob allocations bounded
+    let offset = 0;
+    for (let start = 0; start < encoded.length; start += blockSize) {
+      const binary = window.atob(encoded.slice(start, start + blockSize));
+      for (let i = 0; i < binary.length; i++) output[offset++] = binary.charCodeAt(i);
+    }
+    if (offset !== output.length) throw new Error('Не удалось полностью декодировать вложение.');
+    return output;
+  }
+
+  function safeAvatarSource(value) {
+    const source = safeText(value).trim();
+    if (source.length > 200000) return '';
+    if (/^data:image\/(?:jpeg|jpg|png|webp|gif|avif);base64,[A-Za-z0-9+/=_-]+$/i.test(source)) return source;
+    if (/^https?:\/\//i.test(source)) return source;
+    return '';
+  }
+
+  function avatarInitial(profile, fallback = 'Пользователь') {
+    const name = safeText(profile?.displayName || profile?.name || fallback).trim();
+    return Array.from(name)[0]?.toLocaleUpperCase('ru-RU') || 'П';
+  }
+
+  function paintAvatar(node, profile, fallbackName = 'Пользователь', fallbackIcon = 'fa-user') {
+    if (!node) return;
+    node.classList.add('wp23-avatar');
+    node.replaceChildren();
+    const src = safeAvatarSource(profile?.avatar || profile?.photoURL || '');
+    if (src) {
+      const image = document.createElement('img');
+      image.alt = '';
+      image.loading = 'eager';
+      image.decoding = 'async';
+      image.referrerPolicy = 'no-referrer';
+      image.src = src;
+      image.addEventListener('error', () => {
+        if (image.parentNode === node) {
+          image.remove();
+          const initial = document.createElement('span');
+          initial.textContent = avatarInitial(profile, fallbackName);
+          node.appendChild(initial);
+        }
+      }, { once: true });
+      node.appendChild(image);
+      return;
+    }
+    if (profile?.avatarIcon && /^i-av-[0-9]{1,2}$/.test(String(profile.avatarIcon))) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'icon');
+      svg.setAttribute('aria-hidden', 'true');
+      const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+      use.setAttribute('href', `#${profile.avatarIcon}`);
+      svg.appendChild(use);
+      node.appendChild(svg);
+      return;
+    }
+    const initial = document.createElement('span');
+    initial.textContent = avatarInitial(profile, fallbackName);
+    node.appendChild(initial);
+  }
+
+  async function loadPublicProfile(uid) {
+    if (!uid) return {};
+    if (publicProfileCache.has(uid)) return publicProfileCache.get(uid);
+    if (publicProfileLoads.has(uid)) return publicProfileLoads.get(uid);
+    const loading = (async () => {
+      let profile = {};
+      try {
+        const snapshot = await fbDb.collection('publicProfiles').doc(uid).get();
+        if (snapshot.exists) profile = snapshot.data() || {};
+      } catch (error) {
+        console.warn('[WeatherPro/V23] Public profile could not be loaded:', error.code || error.message);
+      }
+      publicProfileCache.set(uid, profile);
+      const isActiveGroup = activeChatId && chatRefCollections.get(activeChatId) === 'groupChats';
+      const uidAppearsInActiveGroup = isActiveGroup && (activeChatMessagesCache || []).some(message => message.senderId === uid);
+      if ((uid === activeChatOtherUid || uidAppearsInActiveGroup) && $('chat-page')?.classList.contains('active')) renderMessages();
+      return profile;
+    })();
+    publicProfileLoads.set(uid, loading);
+    try { return await loading; }
+    finally { if (publicProfileLoads.get(uid) === loading) publicProfileLoads.delete(uid); }
+  }
+
+  async function hydratePeerAvatar(uid = activeChatOtherUid) {
+    if (!uid) return;
+    const profile = await loadPublicProfile(uid);
+    if (uid !== activeChatOtherUid) return;
+    const headerAvatar = document.querySelector('.wp21-chat-peer-avatar');
+    paintAvatar(headerAvatar, profile, $('chatTitle')?.textContent || 'Друг');
+  }
+
   async function readMediaBlob(chatId, attachment) {
     if (!attachment?.id) throw new Error('У вложения отсутствует идентификатор.');
     const key = `${chatId}:${attachment.id}`;
@@ -226,12 +374,10 @@
         return part.data;
       });
       const base64 = parts.join('');
-      if (!base64 || base64.length > 8 * 1024 * 1024 + 8) throw new Error('Некорректный размер данных вложения.');
-      const binary = atob(base64);
-      if (binary.length !== Number(meta.size)) throw new Error('Размер вложения не совпадает с метаданными.');
+      if (!base64 || base64.length > 8 * 1024 * 1024 + 16) throw new Error('Некорректный размер данных вложения.');
+      const bytes = decodeBase64Bytes(base64);
+      if (bytes.byteLength !== Number(meta.size)) throw new Error('Размер вложения не совпадает с метаданными. Файл повреждён или загружен не полностью.');
       if (chatId !== activeChatId || getUid() !== uidAtStart) throw new Error('Загрузка вложения отменена при смене чата или аккаунта.');
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
       const blob = new Blob([bytes], { type: meta.contentType || attachment.contentType || 'application/octet-stream' });
       const url = URL.createObjectURL(blob);
       objectUrls.set(key, url);
@@ -368,6 +514,190 @@
     return 'Сообщение';
   }
 
+  function clearReplyTarget() {
+    replyTarget = null;
+    const preview = $('wp21ReplyPreview');
+    if (preview) { preview.hidden = true; preview.replaceChildren(); }
+  }
+
+  function setReplyTarget(message) {
+    if (!message?.id) return;
+    replyTarget = {
+      id: String(message.id),
+      senderName: message.senderId === getUid() ? 'Вы' : String(message.senderName || 'Друг').slice(0, 80),
+      text: String(message.text || messagePreview(message)).slice(0, 180)
+    };
+    const preview = $('wp21ReplyPreview');
+    if (preview) {
+      preview.hidden = false;
+      preview.replaceChildren();
+      const copy = document.createElement('div');
+      copy.className = 'wp21-reply-copy';
+      const name = document.createElement('strong');
+      name.textContent = `Ответ для: ${replyTarget.senderName}`;
+      const excerpt = document.createElement('span');
+      excerpt.textContent = replyTarget.text;
+      copy.append(name, excerpt);
+      const cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.className = 'wp21-reply-cancel';
+      cancel.setAttribute('aria-label', 'Отменить ответ');
+      cancel.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+      cancel.addEventListener('click', clearReplyTarget);
+      preview.append(copy, cancel);
+    }
+    $('chatMessageInput')?.focus({ preventScroll: true });
+  }
+
+  async function editMessage(message) {
+    if (!message?.id || message.senderId !== getUid() || message.type && message.type !== 'text') return;
+    const next = window.prompt('Изменить сообщение:', String(message.text || ''));
+    if (next === null) return;
+    const text = next.trim();
+    if (!text || text.length > 2000) return notify('Текст должен содержать от 1 до 2000 символов.', true);
+    try {
+      await getChatRef(activeChatId).collection('messages').doc(message.id).update({ text, editedAt: stamp() });
+      notify('Сообщение изменено.');
+    } catch (error) {
+      console.error('[WeatherPro/V23] Edit message:', error);
+      notify('Не удалось изменить сообщение: ' + (error.code || error.message), true);
+    }
+  }
+
+  async function togglePinMessage(message) {
+    const uid = getUid();
+    const chatId = activeChatId;
+    if (!uid || !chatId || !message?.id) return;
+    const pinning = activePinnedMessageId !== message.id;
+    try {
+      await getChatRef(chatId).update({
+        pinnedMessageId: pinning ? message.id : null,
+        pinnedBy: pinning ? uid : null,
+        pinnedAt: pinning ? stamp() : null,
+        updatedAt: stamp()
+      });
+      activePinnedMessageId = pinning ? message.id : '';
+      renderPinnedBanner();
+      renderMessages();
+      notify(pinning ? 'Сообщение закреплено.' : 'Закрепление снято.');
+    } catch (error) {
+      console.error('[WeatherPro/V23] Pin message:', error);
+      notify('Не удалось закрепить сообщение: ' + (error.code || error.message), true);
+    }
+  }
+
+  function renderPinnedBanner() {
+    const banner = $('wp21PinnedBanner');
+    if (!banner) return;
+    const pinned = activePinnedMessageId && (activeChatMessagesCache || []).find(message => message.id === activePinnedMessageId);
+    banner.hidden = !pinned;
+    banner.replaceChildren();
+    if (!pinned) return;
+    const icon = document.createElement('i');
+    icon.className = 'fa-solid fa-thumbtack';
+    const copy = document.createElement('span');
+    copy.textContent = `Закреплено: ${String(pinned.text || messagePreview(pinned)).slice(0, 110)}`;
+    banner.append(icon, copy);
+    banner.onclick = () => {
+      const node = Array.from(document.querySelectorAll('.wp21-message')).find(item => item.dataset.messageId === activePinnedMessageId);
+      node?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+  }
+
+  async function loadPinnedMessage(chatId) {
+    activePinnedMessageId = '';
+    renderPinnedBanner();
+    if (!chatId) return;
+    try {
+      const snapshot = await getChatRef(chatId).get();
+      if (chatId !== activeChatId) return;
+      activePinnedMessageId = String(snapshot.data()?.pinnedMessageId || '');
+      renderPinnedBanner();
+      renderMessages();
+    } catch (error) {
+      console.warn('[WeatherPro/V23] Pinned message could not be loaded:', error.code || error.message);
+    }
+  }
+
+  function clearReactionListeners() {
+    reactionUnsubscribers.forEach(unsubscribe => { try { unsubscribe(); } catch (_) {} });
+    reactionUnsubscribers.clear();
+    reactionState.clear();
+    reactionChatId = '';
+  }
+
+  function ensureReactionListeners(chatId, messages) {
+    if (!chatId) return;
+    if (reactionChatId !== chatId) {
+      clearReactionListeners();
+      reactionChatId = chatId;
+    }
+    const wanted = new Set((messages || []).slice(-25).map(message => message.id));
+    for (const [messageId, unsubscribe] of reactionUnsubscribers.entries()) {
+      if (!wanted.has(messageId)) {
+        try { unsubscribe(); } catch (_) {}
+        reactionUnsubscribers.delete(messageId);
+        reactionState.delete(messageId);
+      }
+    }
+    wanted.forEach(messageId => {
+      if (reactionUnsubscribers.has(messageId)) return;
+      const unsubscribe = getChatRef(chatId).collection('messages').doc(messageId).collection('reactions').onSnapshot(snapshot => {
+        const counts = Object.create(null);
+        let own = '';
+        snapshot.docs.forEach(doc => {
+          const type = doc.data()?.type;
+          if (!Object.prototype.hasOwnProperty.call(REACTION_TYPES, type)) return;
+          counts[type] = (counts[type] || 0) + 1;
+          if (doc.id === getUid()) own = type;
+        });
+        reactionState.set(messageId, { counts, own });
+        if (chatId === activeChatId && $('chat-page')?.classList.contains('active')) renderMessages();
+      }, error => console.warn('[WeatherPro/V23] Reaction listener:', error.code || error.message));
+      reactionUnsubscribers.set(messageId, unsubscribe);
+    });
+  }
+
+  async function toggleMessageReaction(messageId, type) {
+    const uid = getUid();
+    const chatId = activeChatId;
+    if (!uid || !chatId || !Object.prototype.hasOwnProperty.call(REACTION_TYPES, type)) return;
+    const ref = getChatRef(chatId).collection('messages').doc(messageId).collection('reactions').doc(uid);
+    try {
+      const current = await ref.get();
+      if (current.exists && current.data()?.type === type) await ref.delete();
+      else await ref.set({ uid, type, updatedAt: stamp() });
+    } catch (error) {
+      console.error('[WeatherPro/V23] Reaction update:', error);
+      notify('Не удалось поставить реакцию: ' + (error.code || error.message), true);
+    }
+  }
+
+  function renderReactionBar(message) {
+    const bar = document.createElement('div');
+    bar.className = 'wp21-reaction-bar';
+    const state = reactionState.get(message.id) || { counts: {}, own: '' };
+    Object.entries(REACTION_TYPES).forEach(([type, meta]) => {
+      const count = state.counts[type] || 0;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'wp21-reaction' + (state.own === type ? ' active' : '') + (count ? ' has-count' : '');
+      button.title = meta.label;
+      button.setAttribute('aria-label', `${meta.label}: ${count}`);
+      const icon = document.createElement('i');
+      icon.className = `fa-solid ${meta.icon}`;
+      button.appendChild(icon);
+      if (count) {
+        const amount = document.createElement('span');
+        amount.textContent = String(count);
+        button.appendChild(amount);
+      }
+      button.addEventListener('click', () => toggleMessageReaction(message.id, type));
+      bar.appendChild(button);
+    });
+    return bar;
+  }
+
   function renderMessages() {
     const box = $('chatMessages');
     if (!box || typeof fbUser === 'undefined') return;
@@ -378,6 +708,8 @@
     const all = [...(older || []), ...(activeChatMessagesCache || [])];
     const search = ($('chatSearchInput')?.value || '').trim().toLocaleLowerCase();
     const rows = all.filter(message => !search || `${message.text || ''} ${message.attachment?.name || ''}`.toLocaleLowerCase().includes(search));
+    ensureReactionListeners(activeChatId, rows);
+    renderPinnedBanner();
     box.replaceChildren();
     if (!rows.length) {
       const empty = document.createElement('div');
@@ -391,6 +723,16 @@
       const bubble = document.createElement('article');
       bubble.className = `chat-bubble wp21-message${mine ? ' mine' : ''}`;
       bubble.dataset.messageId = message.id;
+      if (message.replyTo && typeof message.replyTo === 'object') {
+        const quote = document.createElement('div');
+        quote.className = 'wp21-message-reply-quote';
+        const quotedBy = document.createElement('strong');
+        quotedBy.textContent = String(message.replyTo.senderName || 'Сообщение');
+        const quotedText = document.createElement('span');
+        quotedText.textContent = String(message.replyTo.text || 'Вложение').slice(0, 180);
+        quote.append(quotedBy, quotedText);
+        bubble.appendChild(quote);
+      }
       if (message.text) {
         const text = document.createElement('div');
         text.className = 'wp21-message-text';
@@ -404,10 +746,48 @@
         bubble.appendChild(attachment);
         hydrateAttachment(attachment, message.attachment, message, activeChatId);
       }
+      const actions = document.createElement('div');
+      actions.className = 'wp21-message-actions';
+      const replyButton = document.createElement('button');
+      replyButton.type = 'button';
+      replyButton.title = 'Ответить';
+      replyButton.setAttribute('aria-label', 'Ответить');
+      replyButton.innerHTML = '<i class="fa-solid fa-reply"></i>';
+      replyButton.addEventListener('click', () => setReplyTarget(message));
+      actions.appendChild(replyButton);
+      if (mine && (!message.type || message.type === 'text')) {
+        const editButton = document.createElement('button');
+        editButton.type = 'button';
+        editButton.title = 'Изменить';
+        editButton.setAttribute('aria-label', 'Изменить сообщение');
+        editButton.innerHTML = '<i class="fa-solid fa-pen"></i>';
+        editButton.addEventListener('click', () => editMessage(message));
+        actions.appendChild(editButton);
+      }
+      const pinButton = document.createElement('button');
+      pinButton.type = 'button';
+      pinButton.title = activePinnedMessageId === message.id ? 'Открепить' : 'Закрепить';
+      pinButton.setAttribute('aria-label', pinButton.title);
+      pinButton.innerHTML = activePinnedMessageId === message.id
+        ? '<i class="fa-solid fa-thumbtack"></i>'
+        : '<i class="fa-solid fa-thumbtack"></i>';
+      if (activePinnedMessageId === message.id) pinButton.classList.add('active');
+      pinButton.addEventListener('click', () => togglePinMessage(message));
+      actions.appendChild(pinButton);
+      bubble.appendChild(actions);
+      bubble.appendChild(renderReactionBar(message));
       const foot = document.createElement('div');
       foot.className = 'wp21-message-foot';
       const author = document.createElement('span');
+      author.className = 'wp21-message-author';
       const senderName = mine ? 'Вы' : (message.senderName || 'Друг');
+      const senderProfile = mine
+        ? { displayName: currentUser?.name || fbUser?.displayName || 'Вы', avatar: currentUser?.avatar || fbUser?.photoURL || '', avatarIcon: currentUser?.avatarIcon || '' }
+        : (publicProfileCache.get(message.senderId) || { displayName: senderName });
+      if (!mine && message.senderId && !publicProfileCache.has(message.senderId)) loadPublicProfile(message.senderId);
+      const senderAvatar = document.createElement('span');
+      senderAvatar.className = 'wp21-message-avatar';
+      paintAvatar(senderAvatar, senderProfile, senderName);
       const senderEmail = mine ? (fbUser?.email || '') : (activeChatOtherEmail || '');
       const senderVerified = mine ? fbUser?.emailVerified === true : activeChatOtherEmailVerified === true;
       const founderMark = typeof window.wp17FounderBadgeMarkup === 'function'
@@ -415,8 +795,8 @@
       author.innerHTML = `${esc(senderName)}${founderMark}`;
       const time = document.createElement('span');
       const date = message.createdAt?.toDate ? message.createdAt.toDate() : null;
-      time.textContent = date ? date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '…';
-      foot.append(author, time);
+      time.textContent = (date ? date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '…') + (message.editedAt ? ' · изменено' : '');
+      foot.append(senderAvatar, author, time);
       if (mine) {
         const delivery = document.createElement('span');
         const messageMs = message.createdAt?.toMillis ? message.createdAt.toMillis() : 0;
@@ -489,10 +869,12 @@
         senderName: String((typeof currentUser !== 'undefined' && currentUser?.name) || fbUser?.displayName || 'Пользователь').slice(0, 80),
         text,
         type: 'text',
+        ...(replyTarget ? { replyTo: { ...replyTarget } } : {}),
         createdAt: stamp()
       });
       batch.update(chatRef, { lastMessage: text.slice(0, 180), updatedAt: stamp() });
       await batch.commit();
+      clearReplyTarget();
     } catch (error) {
       if (input && getUid() === uid && !input.value) input.value = text;
       console.error('[WeatherPro/V21] Send text:', error);
@@ -540,6 +922,7 @@
         text: '',
         type,
         attachment,
+        ...(replyTarget ? { replyTo: { ...replyTarget } } : {}),
         createdAt: stamp()
       });
       batch.update(chatRef, { lastMessage: messagePreview({ type, attachment }).slice(0, 180), updatedAt: stamp() });
@@ -551,6 +934,7 @@
       }
       setProgress(100, true);
       completed = true;
+      clearReplyTarget();
       notify(type === 'audio' ? 'Голосовое отправлено.' : type === 'videoNote' ? 'Видеосообщение отправлено.' : 'Вложение отправлено.');
     } catch (error) {
       console.error('[WeatherPro/V21] Upload:', error);
@@ -683,7 +1067,7 @@
     if (videoNoteUrl) URL.revokeObjectURL(videoNoteUrl);
     videoNoteUrl = '';
     const panel = $('wp21VideoNotePanel');
-    if (panel) panel.hidden = true;
+    if (panel) { panel.hidden = true; panel.classList.remove('is-recording-preview'); }
     const preview = $('wp21VideoNotePreview');
     if (preview) { preview.pause(); preview.srcObject = null; preview.removeAttribute('src'); preview.load(); preview.controls = false; preview.muted = true; }
   }
@@ -707,7 +1091,7 @@
       videoStream = stream;
       const panel = $('wp21VideoNotePanel');
       const preview = $('wp21VideoNotePreview');
-      if (panel) panel.hidden = false;
+      if (panel) { panel.hidden = false; panel.classList.add('is-recording-preview'); }
       if (preview) { preview.srcObject = stream; preview.muted = true; preview.controls = false; await preview.play().catch(() => {}); }
       const mimeType = mediaRecorderType(['video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm']);
       videoChunks = [];
@@ -743,6 +1127,7 @@
           previewNode.muted = false;
           previewNode.load();
         }
+        $('wp21VideoNotePanel')?.classList.remove('is-recording-preview');
         $('wp21VideoNoteStatus').textContent = 'Предпросмотр готов';
         $('wp21VideoNoteStop').hidden = true;
         $('wp21VideoNoteSend').hidden = false;
@@ -807,7 +1192,16 @@
     const videos = $('wp21CallVideos');
     if (videos) videos.hidden = kind !== 'video';
     if ($('wp21CameraCallButton')) $('wp21CameraCallButton').hidden = kind !== 'video';
+    paintAvatar(document.querySelector('#wp21CallLayer .wp21-call-avatar'), { displayName: peerName }, peerName || 'Пользователь');
     callUiVisible(true);
+    const peerUid = currentCallPeerUid;
+    if (peerUid) {
+      loadPublicProfile(peerUid).then(profile => {
+        if (currentCallPeerUid === peerUid) {
+          paintAvatar(document.querySelector('#wp21CallLayer .wp21-call-avatar'), profile, peerName || 'Пользователь');
+        }
+      });
+    }
   }
 
   function queueRemoteCandidate(candidate) {
@@ -834,12 +1228,12 @@
       });
       if (currentCallKind === 'video') {
         const remoteVideo = $('wp21RemoteVideo');
-        if (remoteVideo) { remoteVideo.srcObject = callRemoteStream; remoteVideo.play?.().catch(() => {}); }
+        if (remoteVideo) { remoteVideo.autoplay = true; remoteVideo.playsInline = true; remoteVideo.srcObject = callRemoteStream; remoteVideo.play?.().catch(() => {}); }
         if ($('wp21RemoteAudio')) $('wp21RemoteAudio').srcObject = null;
       } else {
         if ($('wp21RemoteVideo')) $('wp21RemoteVideo').srcObject = null;
         const remoteAudio = $('wp21RemoteAudio');
-        if (remoteAudio) { remoteAudio.srcObject = callRemoteStream; remoteAudio.play?.().catch(() => {}); }
+        if (remoteAudio) { remoteAudio.autoplay = true; remoteAudio.srcObject = callRemoteStream; remoteAudio.play?.().catch(() => {}); }
       }
       setCallStatus('На связи');
     };
@@ -847,7 +1241,10 @@
       if (!event.candidate || !currentCallId || !getUid()) return;
       fbDb.collection('calls').doc(currentCallId).collection('candidates').add({
         from: getUid(), candidate: event.candidate.toJSON(), createdAt: stamp()
-      }).catch(error => console.warn('[WeatherPro/V21] Candidate write failed:', error.code || error.message));
+      }).catch(error => {
+        console.error('[WeatherPro/V23] ICE candidate write failed:', error);
+        if (currentCallId) notify('Firebase отклонил ICE-кандидат: ' + (error.code || error.message) + '. Проверьте раздел calls/candidates в rules.txt.', true);
+      });
     };
     callPc.oniceconnectionstatechange = () => {
       if (['connected', 'completed'].includes(callPc?.iceConnectionState)) setCallStatus('На связи');
@@ -859,9 +1256,13 @@
         if (callTimeout) clearTimeout(callTimeout);
         callTimeout = null;
       }
-      if (callPc?.connectionState === 'failed') setCallStatus('Не удалось установить соединение. Возможна необходимость TURN-сервера.');
+      if (callPc?.connectionState === 'failed') {
+        setCallStatus('Не удалось установить соединение. Возможна необходимость TURN-сервера.');
+        const errorBox = $('wp21CallError');
+        if (errorBox) errorBox.textContent = 'STUN не передаёт медиаданные через все типы NAT. Для некоторых мобильных сетей нужен TURN relay.';
+      }
     };
-    if ($('wp21LocalVideo')) { $('wp21LocalVideo').muted = true; $('wp21LocalVideo').srcObject = callLocalStream; $('wp21LocalVideo').play?.().catch(() => {}); }
+    if ($('wp21LocalVideo')) { $('wp21LocalVideo').muted = true; $('wp21LocalVideo').autoplay = true; $('wp21LocalVideo').playsInline = true; $('wp21LocalVideo').srcObject = callLocalStream; $('wp21LocalVideo').play?.().catch(() => {}); }
   }
 
   function subscribeRemoteCandidates(callId, peerUid) {
@@ -871,7 +1272,10 @@
       snapshot.docChanges().forEach(change => {
         if (change.type === 'added') queueRemoteCandidate(change.doc.data().candidate);
       });
-    }, error => console.warn('[WeatherPro/V21] ICE listener failed:', error.code || error.message));
+    }, error => {
+      console.error('[WeatherPro/V23] ICE listener failed:', error);
+      notify('Не удалось прочитать ICE-кандидаты: ' + (error.code || error.message) + '. Проверьте правила Firestore.', true);
+    });
   }
 
   async function listenCallDocument(callId) {
@@ -906,7 +1310,7 @@
     const uid = getUid();
     const peerUid = activeChatOtherUid;
     const chatId = activeChatId;
-    if (!uid || !peerUid || !chatId) return notify('Сначала откройте личный диалог.', true);
+    if (!uid || !peerUid || !chatId || chatRefCollections.get(chatId) === 'groupChats') return notify('Звонки доступны в личном диалоге, откройте профиль участника.', true);
     if (currentCallId || callPc) return notify('Звонок уже активен.', true);
     if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) return notify('Звонки доступны в современном браузере через HTTPS или localhost.', true);
     const sessionId = ++callSessionId;
@@ -1092,7 +1496,9 @@
     if (!user?.uid || !fbDb) return;
     if (incomingUnsubscribe) incomingUnsubscribe();
     callHandled = new Set();
-    const query = fbDb.collection('calls').where('calleeId', '==', user.uid).where('status', '==', 'ringing').orderBy('createdAt', 'desc').limit(15);
+    // A single-field query avoids the three-field composite-index dependency.
+    // Firestore rules restrict this listener to documents addressed to this UID.
+    const query = fbDb.collection('calls').where('calleeId', '==', user.uid);
     incomingUnsubscribe = query.onSnapshot(snapshot => {
       snapshot.docChanges().forEach(change => {
         const data = change.doc.data() || {};
@@ -1106,17 +1512,28 @@
           if ($('wp21IncomingCallLayer')) $('wp21IncomingCallLayer').hidden = true;
           return;
         }
-        if (!['added', 'modified'].includes(change.type) || data.status !== 'ringing' || currentCallId || callPc || callHandled.has(change.doc.id)) return;
+        if (!['added', 'modified'].includes(change.type) || data.status !== 'ringing') return;
+        if (data.calleeId !== user.uid || data.callerId === user.uid || !data.chatId || !['audio', 'video'].includes(data.type) || !data.offer?.sdp) return;
+        if (currentCallId || callPc || callHandled.has(change.doc.id)) return;
         const created = data.createdAt?.toDate ? data.createdAt.toDate().getTime() : Date.now();
-        if (Date.now() - created > 90000) return;
+        if (Number.isFinite(created) && Date.now() - created > 90000) return;
         callHandled.add(change.doc.id);
         pendingIncoming = { id: change.doc.id, data };
         const layer = $('wp21IncomingCallLayer');
-        if ($('wp21IncomingCallerName')) $('wp21IncomingCallerName').textContent = data.callerName || 'Пользователь';
+        const callerName = data.callerName || 'Пользователь';
+        if ($('wp21IncomingCallerName')) $('wp21IncomingCallerName').textContent = callerName;
         if ($('wp21IncomingCallType')) $('wp21IncomingCallType').textContent = data.type === 'video' ? 'Входящий видеозвонок' : 'Входящий голосовой звонок';
+        paintAvatar(document.querySelector('#wp21IncomingCallLayer .wp21-call-avatar'), { displayName: callerName }, callerName);
         if (layer) layer.hidden = false;
+        if (navigator.vibrate) { try { navigator.vibrate([250, 120, 250]); } catch (_) {} }
+        loadPublicProfile(data.callerId).then(profile => {
+          if (pendingIncoming?.id === change.doc.id) paintAvatar(document.querySelector('#wp21IncomingCallLayer .wp21-call-avatar'), profile, callerName);
+        });
       });
-    }, error => console.warn('[WeatherPro/V21] Incoming calls:', error.code || error.message));
+    }, error => {
+      console.error('[WeatherPro/V23] Incoming call listener failed:', error);
+      notify('Не удалось получить входящие звонки из Firestore: ' + (error.code || error.message) + '. Проверьте опубликованные rules.txt.', true);
+    });
   }
 
   function stopIncomingListener() {
@@ -1177,6 +1594,8 @@
         if (id !== 'chat') {
           cancelVoiceRecording();
           closeVideoNotePanel();
+          clearReplyTarget();
+          clearReactionListeners();
           if (currentCallId && currentCallRole === 'callee' && !callPc) endCall(true);
         }
         const result = originalShowPage.apply(this, arguments);
@@ -1198,16 +1617,24 @@
         const uid = getUid();
         const targetOtherUid = arguments[0];
         const targetChatId = uid && targetOtherUid ? [String(uid), String(targetOtherUid)].sort().join('__') : '';
+        if (targetChatId) chatRefCollections.set(targetChatId, 'chats');
         if (previousMediaChatId && targetChatId && previousMediaChatId !== targetChatId) {
           cancelVoiceRecording();
           closeVideoNotePanel();
+          clearReplyTarget();
+          clearReactionListeners();
           releaseObjectUrls(previousMediaChatId);
         }
         const result = await originalOpenChat.apply(this, arguments);
         document.body.classList.add('wp21-chat-open');
         activeMediaChatId = activeChatId || '';
+        if (activeChatId) chatRefCollections.set(activeChatId, 'chats');
+        const callActions = document.querySelector('.wp21-chat-actions');
+        if (callActions) callActions.hidden = false;
         if (previousMediaChatId && previousMediaChatId !== activeMediaChatId) releaseObjectUrls(previousMediaChatId);
         renderMessages();
+        if (activeChatOtherUid) hydratePeerAvatar(activeChatOtherUid);
+        if (activeChatId) loadPinnedMessage(activeChatId);
         const loadOlder = $('wp16LoadOlderChat');
         if (loadOlder && (activeChatMessagesCache || []).length < 200) loadOlder.hidden = true;
         return result;
@@ -1231,6 +1658,18 @@
     window.wp21EndCall = endCall;
     window.wp21UploadFile = uploadFile;
     window.wp21CloseVideoNote = closeVideoNotePanel;
+    window.wp21SetReplyTarget = setReplyTarget;
+    window.wp21ToggleReaction = toggleMessageReaction;
+    window.wp23LoadPinnedMessage = loadPinnedMessage;
+    window.wp23SetChatCollection = (chatId, collectionName) => {
+      if (!chatId) return;
+      if (collectionName === 'groupChats') chatRefCollections.set(String(chatId), 'groupChats');
+      else chatRefCollections.set(String(chatId), 'chats');
+      if (String(chatId) === activeChatId) activeMediaChatId = String(chatId);
+    };
+    window.wp23ClearChatCollectionCache = () => chatRefCollections.clear();
+    window.wp23LoadPublicProfile = loadPublicProfile;
+    window.wp23PaintAvatar = paintAvatar;
 
     fbAuth.onAuthStateChanged(user => {
       if (user) {
@@ -1251,6 +1690,9 @@
         closeVideoNotePanel();
         releaseObjectUrls();
         activeMediaChatId = '';
+        publicProfileCache.clear();
+        publicProfileLoads.clear();
+        chatRefCollections.clear();
       }
     });
 

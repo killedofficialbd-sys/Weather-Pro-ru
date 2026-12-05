@@ -75,6 +75,31 @@ service cloud.firestore {
         );
     }
 
+    // Group chats are separate from canonical one-to-one chats. Membership is
+    // created only by the owner and every invited UID must already be a friend.
+    function groupChatMember(groupId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/groupChats/$(groupId))
+        && request.auth.uid in get(/databases/$(database)/documents/groupChats/$(groupId)).data.members;
+    }
+
+    function groupFriendsValid(members, ownerUid) {
+      return members is list
+        && members.size() >= 3
+        && members.size() <= 10
+        && members[0] == ownerUid
+        && members[0] is string
+        && (members.size() < 2 || (members[1] is string && isCurrentFriendPair(ownerUid, members[1])))
+        && (members.size() < 3 || (members[2] is string && isCurrentFriendPair(ownerUid, members[2])))
+        && (members.size() < 4 || (members[3] is string && isCurrentFriendPair(ownerUid, members[3])))
+        && (members.size() < 5 || (members[4] is string && isCurrentFriendPair(ownerUid, members[4])))
+        && (members.size() < 6 || (members[5] is string && isCurrentFriendPair(ownerUid, members[5])))
+        && (members.size() < 7 || (members[6] is string && isCurrentFriendPair(ownerUid, members[6])))
+        && (members.size() < 8 || (members[7] is string && isCurrentFriendPair(ownerUid, members[7])))
+        && (members.size() < 9 || (members[8] is string && isCurrentFriendPair(ownerUid, members[8])))
+        && (members.size() < 10 || (members[9] is string && isCurrentFriendPair(ownerUid, members[9])));
+    }
+
     // Private account data: owner only. The root schema and mutable field sets are restricted.
     // Updates to old documents preserve legacy fields but cannot introduce new unknown fields.
     function validPrivateProfile(profile) {
@@ -351,11 +376,20 @@ service cloud.firestore {
         && request.resource.data.members.size() == 2
         && request.resource.data.members.hasAll(resource.data.members)
         && resource.data.members.hasAll(request.resource.data.members)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'lastMessage', 'updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'lastMessage', 'updatedAt', 'pinnedMessageId', 'pinnedBy', 'pinnedAt'])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastMessage'])
           || (request.resource.data.lastMessage is string && request.resource.data.lastMessage.size() <= 180))
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['updatedAt'])
-          || request.resource.data.updatedAt is timestamp);
+          || request.resource.data.updatedAt is timestamp)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['pinnedMessageId'])
+          || request.resource.data.pinnedMessageId == null
+          || (request.resource.data.pinnedMessageId is string && request.resource.data.pinnedMessageId.size() <= 80))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['pinnedBy'])
+          || request.resource.data.pinnedBy == null
+          || request.resource.data.pinnedBy == request.auth.uid)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['pinnedAt'])
+          || request.resource.data.pinnedAt == null
+          || request.resource.data.pinnedAt is timestamp);
 
       allow delete: if false;
 
@@ -365,7 +399,7 @@ service cloud.firestore {
         // Legacy text messages remain readable and sendable. V21 adds typed media
         // messages that reference a separately permission-checked Firestore media record.
         allow create: if chatMember(chatId)
-          && request.resource.data.keys().hasOnly(['senderId', 'senderName', 'text', 'createdAt', 'type', 'attachment'])
+          && request.resource.data.keys().hasOnly(['senderId', 'senderName', 'text', 'createdAt', 'type', 'attachment', 'replyTo'])
           && request.resource.data.keys().hasAll(['senderId', 'senderName', 'text', 'createdAt'])
           && request.resource.data.senderId == request.auth.uid
           && request.resource.data.senderName is string
@@ -374,6 +408,18 @@ service cloud.firestore {
           && request.resource.data.text is string
           && request.resource.data.text.size() <= 2000
           && request.resource.data.createdAt is timestamp
+          && (!('replyTo' in request.resource.data)
+            || (request.resource.data.replyTo is map
+              && request.resource.data.replyTo.keys().hasOnly(['id', 'senderName', 'text'])
+              && request.resource.data.replyTo.keys().hasAll(['id', 'senderName', 'text'])
+              && request.resource.data.replyTo.id is string
+              && request.resource.data.replyTo.id.size() > 0
+              && request.resource.data.replyTo.id.size() <= 80
+              && exists(/databases/$(database)/documents/chats/$(chatId)/messages/$(request.resource.data.replyTo.id))
+              && request.resource.data.replyTo.senderName is string
+              && request.resource.data.replyTo.senderName.size() <= 80
+              && request.resource.data.replyTo.text is string
+              && request.resource.data.replyTo.text.size() <= 180))
           && (
             // V20 and earlier text-only messages do not have a type field.
             (!('type' in request.resource.data)
@@ -405,7 +451,28 @@ service cloud.firestore {
 
         allow delete: if chatMember(chatId)
           && resource.data.senderId == request.auth.uid;
-        allow update: if false;
+        // A sender may edit only their own text message; media and identity fields stay immutable.
+        allow update: if chatMember(chatId)
+          && resource.data.senderId == request.auth.uid
+          && (!('type' in resource.data) || resource.data.type == 'text')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'editedAt'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000
+          && request.resource.data.editedAt is timestamp;
+
+        match /reactions/{reactionUid} {
+          allow read: if chatMember(chatId);
+          allow create, update: if chatMember(chatId)
+            && isSelf(reactionUid)
+            && request.resource.data.keys().hasOnly(['uid', 'type', 'updatedAt'])
+            && request.resource.data.keys().hasAll(['uid', 'type', 'updatedAt'])
+            && request.resource.data.uid == request.auth.uid
+            && request.resource.data.type in ['like', 'heart', 'laugh', 'wow', 'sad']
+            && request.resource.data.updatedAt is timestamp;
+          allow delete: if chatMember(chatId) && isSelf(reactionUid)
+            && resource.data.uid == request.auth.uid;
+        }
       }
 
       // Attachments are stored as bounded Base64 chunks in Firestore, not Firebase Storage.
@@ -467,6 +534,166 @@ service cloud.firestore {
       }
     }
 
+
+    // V23 group conversations. They reuse the same chunked Firestore media
+    // format as private chats and never require Firebase Storage.
+    match /groupChats/{groupId} {
+      allow get, list: if signedIn()
+        && resource.data.members is list
+        && request.auth.uid in resource.data.members;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['name', 'members', 'admins', 'ownerUid', 'lastMessage', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['name', 'members', 'admins', 'ownerUid', 'lastMessage', 'createdAt', 'updatedAt'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 48
+        && groupFriendsValid(request.resource.data.members, request.auth.uid)
+        && request.resource.data.admins is list
+        && request.resource.data.admins.size() == 1
+        && request.resource.data.admins[0] == request.auth.uid
+        && request.resource.data.lastMessage is string
+        && request.resource.data.lastMessage.size() <= 180
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+
+      allow update: if groupChatMember(groupId)
+        && request.resource.data.members == resource.data.members
+        && request.resource.data.admins == resource.data.admins
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.name == resource.data.name
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessage', 'updatedAt', 'pinnedMessageId', 'pinnedBy', 'pinnedAt'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastMessage'])
+          || (request.resource.data.lastMessage is string && request.resource.data.lastMessage.size() <= 180))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['updatedAt'])
+          || request.resource.data.updatedAt is timestamp)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['pinnedMessageId'])
+          || request.resource.data.pinnedMessageId == null
+          || (request.resource.data.pinnedMessageId is string && request.resource.data.pinnedMessageId.size() <= 80))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['pinnedBy'])
+          || request.resource.data.pinnedBy == null
+          || request.resource.data.pinnedBy == request.auth.uid)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['pinnedAt'])
+          || request.resource.data.pinnedAt == null
+          || request.resource.data.pinnedAt is timestamp);
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if groupChatMember(groupId);
+        allow create: if groupChatMember(groupId)
+          && request.resource.data.keys().hasOnly(['senderId', 'senderName', 'text', 'createdAt', 'type', 'attachment', 'replyTo'])
+          && request.resource.data.keys().hasAll(['senderId', 'senderName', 'text', 'createdAt'])
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.senderName is string
+          && request.resource.data.senderName.size() >= 1
+          && request.resource.data.senderName.size() <= 80
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 2000
+          && request.resource.data.createdAt is timestamp
+          && (!('replyTo' in request.resource.data)
+            || (request.resource.data.replyTo is map
+              && request.resource.data.replyTo.keys().hasOnly(['id', 'senderName', 'text'])
+              && request.resource.data.replyTo.keys().hasAll(['id', 'senderName', 'text'])
+              && request.resource.data.replyTo.id is string
+              && request.resource.data.replyTo.id.size() > 0
+              && request.resource.data.replyTo.id.size() <= 80
+              && exists(/databases/$(database)/documents/groupChats/$(groupId)/messages/$(request.resource.data.replyTo.id))
+              && request.resource.data.replyTo.senderName is string
+              && request.resource.data.replyTo.senderName.size() <= 80
+              && request.resource.data.replyTo.text is string
+              && request.resource.data.replyTo.text.size() <= 180))
+          && (
+            (!('type' in request.resource.data)
+              && !('attachment' in request.resource.data)
+              && request.resource.data.text.size() > 0)
+            || (request.resource.data.type == 'text'
+              && !('attachment' in request.resource.data)
+              && request.resource.data.text.size() > 0)
+            || (request.resource.data.type in ['image', 'video', 'audio', 'file', 'videoNote']
+              && 'attachment' in request.resource.data
+              && request.resource.data.attachment is map
+              && request.resource.data.attachment.keys().hasOnly(['id', 'name', 'contentType', 'size'])
+              && request.resource.data.attachment.keys().hasAll(['id', 'name', 'contentType', 'size'])
+              && request.resource.data.attachment.id is string
+              && request.resource.data.attachment.id.matches('[A-Za-z0-9_-]{8,80}')
+              && request.resource.data.attachment.name is string
+              && request.resource.data.attachment.name.size() >= 1
+              && request.resource.data.attachment.name.size() <= 120
+              && request.resource.data.attachment.contentType is string
+              && request.resource.data.attachment.contentType.size() <= 100
+              && request.resource.data.attachment.size is int
+              && request.resource.data.attachment.size > 0
+              && request.resource.data.attachment.size <= 6291456
+              && exists(/databases/$(database)/documents/groupChats/$(groupId)/media/$(request.resource.data.attachment.id))
+              && get(/databases/$(database)/documents/groupChats/$(groupId)/media/$(request.resource.data.attachment.id)).data.ownerUid == request.auth.uid
+              && get(/databases/$(database)/documents/groupChats/$(groupId)/media/$(request.resource.data.attachment.id)).data.name == request.resource.data.attachment.name
+              && get(/databases/$(database)/documents/groupChats/$(groupId)/media/$(request.resource.data.attachment.id)).data.contentType == request.resource.data.attachment.contentType
+              && get(/databases/$(database)/documents/groupChats/$(groupId)/media/$(request.resource.data.attachment.id)).data.size == request.resource.data.attachment.size));
+        allow delete: if groupChatMember(groupId) && resource.data.senderId == request.auth.uid;
+        allow update: if groupChatMember(groupId)
+          && resource.data.senderId == request.auth.uid
+          && (!('type' in resource.data) || resource.data.type == 'text')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'editedAt'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000
+          && request.resource.data.editedAt is timestamp;
+
+        match /reactions/{reactionUid} {
+          allow read: if groupChatMember(groupId);
+          allow create, update: if groupChatMember(groupId)
+            && isSelf(reactionUid)
+            && request.resource.data.keys().hasOnly(['uid', 'type', 'updatedAt'])
+            && request.resource.data.keys().hasAll(['uid', 'type', 'updatedAt'])
+            && request.resource.data.uid == request.auth.uid
+            && request.resource.data.type in ['like', 'heart', 'laugh', 'wow', 'sad']
+            && request.resource.data.updatedAt is timestamp;
+          allow delete: if groupChatMember(groupId) && isSelf(reactionUid)
+            && resource.data.uid == request.auth.uid;
+        }
+      }
+
+      match /media/{mediaId} {
+        allow read: if groupChatMember(groupId);
+        allow create: if groupChatMember(groupId)
+          && request.resource.data.keys().hasOnly(['ownerUid', 'name', 'contentType', 'size', 'totalChunks', 'createdAt'])
+          && request.resource.data.keys().hasAll(['ownerUid', 'name', 'contentType', 'size', 'totalChunks', 'createdAt'])
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1
+          && request.resource.data.name.size() <= 120
+          && request.resource.data.contentType is string
+          && request.resource.data.contentType.size() <= 100
+          && request.resource.data.size is int
+          && request.resource.data.size > 0
+          && request.resource.data.size <= 6291456
+          && request.resource.data.totalChunks is int
+          && request.resource.data.totalChunks > 0
+          && request.resource.data.totalChunks <= 24
+          && request.resource.data.createdAt is timestamp;
+        allow update: if false;
+        allow delete: if groupChatMember(groupId) && resource.data.ownerUid == request.auth.uid;
+        match /chunks/{chunkId} {
+          allow read: if groupChatMember(groupId) && exists(/databases/$(database)/documents/groupChats/$(groupId)/media/$(mediaId));
+          allow create: if groupChatMember(groupId)
+            && exists(/databases/$(database)/documents/groupChats/$(groupId)/media/$(mediaId))
+            && get(/databases/$(database)/documents/groupChats/$(groupId)/media/$(mediaId)).data.ownerUid == request.auth.uid
+            && request.resource.data.keys().hasOnly(['index', 'data'])
+            && request.resource.data.keys().hasAll(['index', 'data'])
+            && request.resource.data.index is int
+            && request.resource.data.index >= 0
+            && request.resource.data.index < get(/databases/$(database)/documents/groupChats/$(groupId)/media/$(mediaId)).data.totalChunks
+            && request.resource.data.data is string
+            && request.resource.data.data.size() > 0
+            && request.resource.data.data.size() <= 380000;
+          allow update: if false;
+          allow delete: if groupChatMember(groupId)
+            && exists(/databases/$(database)/documents/groupChats/$(groupId)/media/$(mediaId))
+            && get(/databases/$(database)/documents/groupChats/$(groupId)/media/$(mediaId)).data.ownerUid == request.auth.uid;
+        }
+      }
+    }
+
     // One-to-one WebRTC signaling. Only the two participants in an existing,
     // current friendship chat can read or mutate its offer/answer/candidates.
     function callParticipant(callId) {
@@ -478,14 +705,15 @@ service cloud.firestore {
     }
 
     match /calls/{callId} {
-      // The collection listener queries only calleeId == the signed-in UID.
-      // Creation rules guarantee each call references a valid current friendship chat.
+      // The client listens with a single-field calleeId query so incoming calls
+      // do not depend on a composite index being deployed. A user can only list
+      // call documents addressed to their own UID. Call creation separately
+      // verifies the friendship chat and its two participants.
       allow get: if signedIn()
         && (resource.data.callerId == request.auth.uid || resource.data.calleeId == request.auth.uid)
         && chatMember(resource.data.chatId);
       allow list: if signedIn()
-        && resource.data.calleeId == request.auth.uid
-        && resource.data.status == 'ringing';
+        && resource.data.calleeId == request.auth.uid;
 
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['callerId', 'callerName', 'calleeId', 'chatId', 'type', 'offer', 'status', 'createdAt'])

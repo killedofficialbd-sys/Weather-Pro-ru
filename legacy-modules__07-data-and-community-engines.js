@@ -191,8 +191,28 @@ function wp6InitCommunityMap(){
 function wp6RenderCommunity(docs){
   const feed=$('wp6CommunityFeed');if(!feed)return;
   const now=Date.now(),reports=docs.filter(x=>x.expiresAt?.toDate?x.expiresAt.toDate().getTime()>now:(x.expiresAt?.seconds||0)*1000>now);
-  if(!reports.length)feed.innerHTML='<div class="wp5-empty">Пока нет активных наблюдений. Вы можете добавить первое сообщение.</div>';
-  else feed.innerHTML=reports.map(r=>{const t=WP6_REPORT_TYPES[r.type]||WP6_REPORT_TYPES.other;const when=r.createdAt?.toDate?wp6FmtTime(r.createdAt.toDate()):'Недавно';return `<article class="wp6-report"><div class="wp6-report-head"><strong>${wp5FaIcon(t.icon)} ${esc(t.label)} · ${esc(r.city||'Локация')}</strong><time>${esc(when)}</time></div><p>${esc(r.description||'')}</p><div class="wp6-map-note">Автор: ${esc(r.displayName||'Пользователь')}</div></article>`;}).join('');
+  feed.replaceChildren();
+  if(!reports.length){const empty=document.createElement('div');empty.className='wp5-empty';empty.textContent='Пока нет активных наблюдений. Вы можете добавить первое сообщение.';feed.appendChild(empty);}
+  else reports.forEach(r=>{
+    const t=WP6_REPORT_TYPES[r.type]||WP6_REPORT_TYPES.other;
+    const when=r.createdAt?.toDate?wp6FmtTime(r.createdAt.toDate()):'Недавно';
+    const article=document.createElement('article');article.className='wp6-report wp23-community-report';
+    const head=document.createElement('div');head.className='wp6-report-head';
+    const place=document.createElement('strong');place.innerHTML=wp5FaIcon(t.icon)+' '+esc(t.label)+' · '+esc(r.city||'Локация');
+    const time=document.createElement('time');time.textContent=when;head.append(place,time);
+    const body=document.createElement('p');body.textContent=String(r.description||'');
+    const author=document.createElement('div');author.className='wp6-map-note wp23-community-author';
+    const avatar=document.createElement('span');avatar.className='wp23-community-avatar';
+    const initial=document.createElement('span');initial.textContent=Array.from(String(r.displayName||'Пользователь'))[0]||'П';avatar.appendChild(initial);
+    const label=document.createElement('span');label.textContent='Автор: '+String(r.displayName||'Пользователь');
+    author.append(avatar,label);article.append(head,body,author);feed.appendChild(article);
+    if(r.uid&&typeof window.wp23LoadPublicProfile==='function'){
+      window.wp23LoadPublicProfile(r.uid).then(profile=>{
+        if(!article.isConnected)return;
+        if(typeof window.wp23PaintAvatar==='function')window.wp23PaintAvatar(avatar,profile,r.displayName||'Пользователь');
+      }).catch(()=>{});
+    }
+  });
   if(WP6_STATE.communityMarkers){WP6_STATE.communityMarkers.clearLayers();reports.forEach(r=>{if(typeof r.lat!=='number'||typeof r.lon!=='number')return;const t=WP6_REPORT_TYPES[r.type]||WP6_REPORT_TYPES.other;L.circleMarker([r.lat,r.lon],{radius:8,color:'#60a5fa',fillColor:'#3b82f6',fillOpacity:.8,weight:2}).bindPopup(`<strong>${esc(t.label)}</strong><br>${esc(r.city||'')}<br>${esc(r.description||'')}`).addTo(WP6_STATE.communityMarkers);});if(reports.some(r=>typeof r.lat==='number')){const first=reports.find(r=>typeof r.lat==='number');WP6_STATE.communityMap.setView([first.lat,first.lon],8);}}
   wp6SetText('wp6CommunityStatus',`${reports.length} активных наблюдений · сообщения старше 6 часов скрыты.`);
 }
@@ -209,7 +229,7 @@ async function wp6LoadCommunity(){
   try{
     const snap=await fbDb.collection('weatherReports').orderBy('createdAt','desc').limit(60).get();
     if(fbUser?.uid!==authUser.uid)return;
-    const docs=snap.docs.map(d=>d.data());wp6RenderCommunity(docs);WP6_STATE.communityLoaded=true;
+    const docs=snap.docs.map(d=>({id:d.id,...d.data()}));wp6RenderCommunity(docs);WP6_STATE.communityLoaded=true;
   }catch(e){
     console.error('[WeatherPro/Community]',e);
     const code=e.code||e.message;

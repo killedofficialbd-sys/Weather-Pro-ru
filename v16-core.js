@@ -267,6 +267,7 @@
 
   // Paginated chat history: the live listener continues to track the newest 200 messages.
   window.wp16GetOlderChatMessages=()=>olderChat.slice();
+  window.wp16ResetChatHistory=()=>{olderChat=[];olderChatCursor=null;olderChatBusy=false;const button=$('wp16LoadOlderChat');if(button){button.hidden=true;button.disabled=false;button.innerHTML='<i class="fa-solid fa-clock-rotate-left"></i> Загрузить более старые сообщения';}};
   const originalRender=window.renderChatMessages;
   if(typeof originalRender==='function'){
     window.renderChatMessages=function(){
