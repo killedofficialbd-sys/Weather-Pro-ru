@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Weather Pro — 3D Спутниковая карта</title>
-  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <meta name="weatherpro-page" content="3d-satellite-map" />
+  <title>Weather Pro v0.027 — 3D погодная карта</title>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js'"></script>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css'" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -177,9 +178,35 @@
     }
     @media(max-height:520px) and (orientation:landscape){.bottom-controls{bottom:62px}.map-controls-toggle{bottom:8px}.maplibregl-ctrl-top-left{top:8px!important}.map-city-chip{display:none}}
 
+    /* V24 Storm Intelligence map layers */
+    .layers-menu{width:min(310px,calc(100vw - 24px));max-height:min(72vh,620px);gap:3px;padding:10px;overflow:auto;overscroll-behavior:contain}
+    .layer-group-heading{padding:7px 10px 4px;color:#8da7c8;font-size:9px;font-weight:800;letter-spacing:1.15px}
+    .layer-menu-divider{height:1px;background:rgba(148,163,184,.17);margin:7px 5px}
+    .layer-option{font-size:13px;gap:11px;padding:10px 11px;min-height:38px}
+    .layer-option>i{width:18px;text-align:center;color:#91b9e8;font-size:14px;flex:0 0 18px}
+    .layer-option.weather-layer-option.active{background:rgba(14,165,233,.17);color:#bae6fd;border:1px solid rgba(56,189,248,.26)}
+    .weather-overlay-controls{margin:8px 2px 2px;padding:11px;border:1px solid rgba(125,170,220,.2);border-radius:13px;background:rgba(3,12,25,.72)}
+    .weather-overlay-controls[hidden],.weather-radar-timeline[hidden],.weather-rainviewer-credit[hidden]{display:none!important}
+    .weather-overlay-status{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;color:#cbd5e1;font-size:10px;line-height:1.35}
+    .weather-overlay-status strong{color:#93c5fd;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .weather-radar-play-row{display:flex;align-items:center;gap:8px;margin:9px 0 7px;color:#dbeafe;font-size:10px}
+    .weather-radar-play{width:30px;height:30px;flex:0 0 30px;border:1px solid rgba(96,165,250,.38);border-radius:9px;background:rgba(37,99,235,.22);color:#dbeafe;display:grid;place-items:center;cursor:pointer}
+    .weather-radar-play[aria-pressed="true"]{background:#1d4ed8;color:#fff}
+    .weather-radar-archive-label{margin-left:auto;color:#7dd3fc;font-size:8px;font-weight:800;letter-spacing:1px}
+    #weather-radar-slider,#weather-opacity-slider{width:100%;accent-color:#38bdf8;cursor:pointer}
+    #weather-radar-slider{height:18px;margin:0}
+    .weather-radar-time-row{display:flex;justify-content:space-between;gap:6px;color:#7f95b2;font-size:8px;font-variant-numeric:tabular-nums}
+    .weather-opacity-label{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:#a8bdd7;font-size:10px}
+    .weather-opacity-label output{color:#e0f2fe;font-variant-numeric:tabular-nums;font-weight:700}
+    #weather-opacity-slider{height:16px;margin:2px 0}
+    .weather-overlay-note{margin-top:5px;color:#7f95b2;font-size:9px;line-height:1.4}
+    .weather-rainviewer-credit{display:inline-flex;align-items:center;gap:6px;margin-top:8px;color:#93c5fd;font-size:9px;text-decoration:none}
+    .weather-rainviewer-credit:hover{text-decoration:underline}
+    @media(max-width:560px){.layers-menu{max-height:min(68vh,560px);width:min(300px,calc(100vw - 20px));right:0}.layer-option{font-size:12px;padding:9px 10px}}
+
   </style>
 </head>
-<body>
+<body data-weatherpro-page="3d-satellite-map">
 
 <div id="map"></div>
 <div class="map-city-chip" aria-live="polite"><i class="fa-solid fa-location-dot" aria-hidden="true"></i><span id="map-city-name">Махачкала · стартовый вид</span></div>
@@ -187,7 +214,7 @@
 
 <!-- Кнопка и меню выбора слоев как на скриншоте -->
 <div class="layers-wrapper">
-  <button class="layer-toggle-btn" id="btn-layer-menu" title="Слои карты">
+  <button class="layer-toggle-btn" id="btn-layer-menu" title="Слои карты" aria-expanded="false" aria-controls="layers-menu">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24">
       <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
       <polyline points="2 17 12 22 22 17"></polyline>
@@ -195,31 +222,61 @@
     </svg>
   </button>
 
-  <div class="layers-menu" id="layers-menu">
-    <button class="layer-option active" data-mode="map">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
-        <line x1="8" y1="2" x2="8" y2="18"></line>
-        <line x1="16" y1="6" x2="16" y2="22"></line>
-      </svg>
-      <span>Карта</span>
+  <div class="layers-menu" id="layers-menu" aria-label="Тип карты и погодные слои">
+    <div class="layer-group-heading">ТИП КАРТЫ</div>
+    <button class="layer-option active" data-mode="map" aria-pressed="true">
+      <i class="fa-solid fa-map" aria-hidden="true"></i><span>Обычная карта</span>
+    </button>
+    <button class="layer-option" data-mode="satellite" aria-pressed="false">
+      <i class="fa-solid fa-satellite" aria-hidden="true"></i><span>Спутник</span>
+    </button>
+    <button class="layer-option" data-mode="hybrid" aria-pressed="false">
+      <i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>Гибрид · дороги и здания</span>
     </button>
 
-    <button class="layer-option" data-mode="satellite">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M8 3l4 8 5-5 5 15H2L8 3z"></path>
-      </svg>
-      <span>Спутник</span>
+    <div class="layer-menu-divider"></div>
+    <div class="layer-group-heading">ПОГОДНЫЕ СЛОИ</div>
+    <button class="layer-option weather-layer-option active" data-weather="none" aria-pressed="true">
+      <i class="fa-solid fa-eye-slash" aria-hidden="true"></i><span>Без погодного слоя</span>
+    </button>
+    <button class="layer-option weather-layer-option" data-weather="radar" aria-pressed="false">
+      <i class="fa-solid fa-satellite-dish" aria-hidden="true"></i><span>Радар осадков · архив</span>
+    </button>
+    <button class="layer-option weather-layer-option" data-weather="precipitation_new" aria-pressed="false">
+      <i class="fa-solid fa-cloud-rain" aria-hidden="true"></i><span>Осадки</span>
+    </button>
+    <button class="layer-option weather-layer-option" data-weather="clouds_new" aria-pressed="false">
+      <i class="fa-solid fa-cloud" aria-hidden="true"></i><span>Облачность</span>
+    </button>
+    <button class="layer-option weather-layer-option" data-weather="temp_new" aria-pressed="false">
+      <i class="fa-solid fa-temperature-half" aria-hidden="true"></i><span>Температура</span>
+    </button>
+    <button class="layer-option weather-layer-option" data-weather="wind_new" aria-pressed="false">
+      <i class="fa-solid fa-wind" aria-hidden="true"></i><span>Ветер</span>
+    </button>
+    <button class="layer-option weather-layer-option" data-weather="pressure_new" aria-pressed="false">
+      <i class="fa-solid fa-gauge-high" aria-hidden="true"></i><span>Давление</span>
     </button>
 
-    <button class="layer-option" data-mode="hybrid">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
-        <polyline points="2 17 12 22 22 17"></polyline>
-        <polyline points="2 12 12 17 22 12"></polyline>
-      </svg>
-      <span>Гибрид</span>
-    </button>
+    <div class="weather-overlay-controls" id="weather-overlay-controls" hidden>
+      <div class="weather-overlay-status" role="status" aria-live="polite">
+        <span id="weather-overlay-source">Подготовка погодного слоя…</span>
+        <strong id="weather-overlay-time">—</strong>
+      </div>
+      <div class="weather-radar-timeline" id="weather-radar-timeline" hidden>
+        <div class="weather-radar-play-row">
+          <button type="button" class="weather-radar-play" id="weather-radar-play" aria-label="Воспроизвести радарный архив" aria-pressed="false"><i class="fa-solid fa-play" aria-hidden="true"></i></button>
+          <span id="weather-radar-frame-count">Ожидание кадров</span>
+          <span class="weather-radar-archive-label">АРХИВ</span>
+        </div>
+        <input type="range" id="weather-radar-slider" min="0" max="0" value="0" step="1" aria-label="Перемотка радарных кадров" disabled>
+        <div class="weather-radar-time-row"><span>Ранее</span><span id="weather-radar-frame-time">—</span><span>Последний кадр</span></div>
+      </div>
+      <label class="weather-opacity-label" for="weather-opacity-slider"><span>Прозрачность слоя</span><output id="weather-opacity-value">78%</output></label>
+      <input type="range" id="weather-opacity-slider" min="10" max="100" value="78" step="1" aria-label="Прозрачность погодного слоя">
+      <p class="weather-overlay-note" id="weather-overlay-note">Погодные данные могут иметь задержку и зависят от покрытия источника.</p>
+      <a class="weather-rainviewer-credit" href="https://www.rainviewer.com/" target="_blank" rel="noopener noreferrer" id="weather-rainviewer-credit" hidden>Weather data by RainViewer <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+    </div>
   </div>
 </div>
 
@@ -230,7 +287,8 @@
 <div class="bottom-controls" id="map-controls-dock" role="toolbar" aria-label="Инструменты карты" hidden>
   <button class="ctrl-btn active" id="btn-3d" aria-pressed="true"><i class="fa-solid fa-cube" aria-hidden="true"></i><span>3D</span></button>
   <button class="ctrl-btn" id="btn-locate" aria-pressed="false"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i><span>Моя позиция</span></button>
-  <button class="ctrl-btn" id="btn-rain" aria-label="Включить визуальную анимацию дождя" aria-pressed="false"><i class="fa-solid fa-cloud-rain" aria-hidden="true"></i><span>Дождь</span></button>
+  <button class="ctrl-btn" id="btn-storm-center" aria-label="Открыть центр штормов Weather Pro"><i class="fa-solid fa-cloud-bolt" aria-hidden="true"></i><span>Storm Center</span></button>
+  <button class="ctrl-btn" id="btn-rain" aria-label="Включить декоративную анимацию дождя" aria-pressed="false"><i class="fa-solid fa-cloud-rain" aria-hidden="true"></i><span>Эффект дождя</span></button>
   <button class="ctrl-btn" id="btn-theme" aria-pressed="false"><i class="fa-solid fa-moon" aria-hidden="true"></i><span>День / ночь</span></button>
 </div>
 
@@ -261,18 +319,231 @@
   });
   map.addControl(geolocate, 'top-left');
 
-  // Логика открытия/закрытия меню слоев
+  // Управление меню слоёв карты.
   const menuBtn = document.getElementById('btn-layer-menu');
   const layersMenu = document.getElementById('layers-menu');
-
   menuBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    layersMenu.classList.toggle('open');
+    const open = !layersMenu.classList.contains('open');
+    layersMenu.classList.toggle('open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
   });
-  layersMenu.addEventListener('click',e=>e.stopPropagation());
-
+  layersMenu.addEventListener('click', e => e.stopPropagation());
   document.addEventListener('click', () => {
     layersMenu.classList.remove('open');
+    menuBtn.setAttribute('aria-expanded', 'false');
+  });
+
+  // V24: same real-world weather layers as the main Weather Pro map.
+  const RAINVIEWER_META_URL = 'https://api.rainviewer.com/public/weather-maps.json';
+  const OWM_LAYER_NAMES = new Set(['precipitation_new','clouds_new','temp_new','wind_new','pressure_new']);
+  let owmApiKey = '';
+  let activeWeatherLayer = 'none';
+  let rainViewerHost = 'https://tilecache.rainviewer.com';
+  let rainViewerFrames = [];
+  let rainViewerGeneratedAt = 0;
+  let rainViewerFetchedAt = 0;
+  let rainViewerRequest = null;
+  let radarFrameIndex = 0;
+  let radarPlaybackTimer = null;
+  let weatherOpacity = 0.78;
+  let weatherLayerRequestId = 0;
+  const WEATHER_SOURCE_ID = 'wp-weather-overlay-source';
+  const WEATHER_LAYER_ID = 'wp-weather-overlay-layer';
+  const weatherLayerTitles = {
+    none: 'Без погодного слоя', radar: 'RainViewer · фактический радар',
+    precipitation_new: 'OpenWeatherMap · осадки', clouds_new: 'OpenWeatherMap · облачность',
+    temp_new: 'OpenWeatherMap · температура', wind_new: 'OpenWeatherMap · ветер',
+    pressure_new: 'OpenWeatherMap · давление'
+  };
+  const weatherControls = document.getElementById('weather-overlay-controls');
+  const weatherSourceLabel = document.getElementById('weather-overlay-source');
+  const weatherTimeLabel = document.getElementById('weather-overlay-time');
+  const radarTimeline = document.getElementById('weather-radar-timeline');
+  const radarSlider3D = document.getElementById('weather-radar-slider');
+  const radarPlay3D = document.getElementById('weather-radar-play');
+  const radarFrameCount3D = document.getElementById('weather-radar-frame-count');
+  const radarFrameTime3D = document.getElementById('weather-radar-frame-time');
+  const weatherOpacitySlider = document.getElementById('weather-opacity-slider');
+  const weatherOpacityValue = document.getElementById('weather-opacity-value');
+  const weatherOverlayNote = document.getElementById('weather-overlay-note');
+  const rainViewerCredit = document.getElementById('weather-rainviewer-credit');
+
+  function formatWeatherTime(unixSeconds) {
+    const date = new Date(Number(unixSeconds) * 1000);
+    if (!Number.isFinite(date.getTime())) return '—';
+    return new Intl.DateTimeFormat('ru-RU', {hour:'2-digit', minute:'2-digit'}).format(date);
+  }
+  function updateWeatherLayerButtons() {
+    document.querySelectorAll('[data-weather]').forEach(button => {
+      const selected = button.dataset.weather === activeWeatherLayer;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+  }
+  function stopRadarPlayback() {
+    if (radarPlaybackTimer) window.clearInterval(radarPlaybackTimer);
+    radarPlaybackTimer = null;
+    if (radarPlay3D) {
+      radarPlay3D.setAttribute('aria-pressed','false');
+      radarPlay3D.innerHTML = '<i class="fa-solid fa-play" aria-hidden="true"></i>';
+    }
+  }
+  function radarTileUrl(frame) {
+    return `${rainViewerHost}${frame.path}/256/{z}/{x}/{y}/2/1_1.png`;
+  }
+  async function loadRainViewerFrames(force = false) {
+    if (!force && rainViewerFrames.length && Date.now() - rainViewerFetchedAt < 4 * 60 * 1000) return rainViewerFrames;
+    if (rainViewerRequest) return rainViewerRequest;
+    rainViewerRequest = (async () => {
+      const response = await fetch(RAINVIEWER_META_URL, {cache:'no-store'});
+      if (!response.ok) throw new Error(`RainViewer HTTP ${response.status}`);
+      const data = await response.json();
+      const host = new URL(String(data.host || 'https://tilecache.rainviewer.com'));
+      if (host.protocol !== 'https:' || !/(^|\.)rainviewer\.com$/i.test(host.hostname)) throw new Error('Неизвестный адрес тайлов RainViewer');
+      const frames = Array.isArray(data.radar?.past) ? data.radar.past.filter(frame =>
+        Number.isFinite(Number(frame.time)) && /^\/v2\/radar\/[A-Za-z0-9_-]+$/.test(String(frame.path || ''))
+      ) : [];
+      frames.sort((a,b) => Number(a.time) - Number(b.time));
+      if (!frames.length) throw new Error('RainViewer не вернул исторические радарные кадры');
+      rainViewerHost = host.origin;
+      rainViewerFrames = frames;
+      rainViewerGeneratedAt = Number(data.generated) || 0;
+      rainViewerFetchedAt = Date.now();
+      radarFrameIndex = frames.length - 1;
+      return rainViewerFrames;
+    })();
+    try { return await rainViewerRequest; }
+    finally { rainViewerRequest = null; }
+  }
+  function updateRadarControls3D() {
+    if (!rainViewerFrames.length) return;
+    radarFrameIndex = Math.max(0, Math.min(radarFrameIndex, rainViewerFrames.length - 1));
+    const frame = rainViewerFrames[radarFrameIndex];
+    if (radarSlider3D) {
+      radarSlider3D.max = String(Math.max(0, rainViewerFrames.length - 1));
+      radarSlider3D.value = String(radarFrameIndex);
+      radarSlider3D.disabled = rainViewerFrames.length < 2;
+    }
+    if (radarFrameCount3D) radarFrameCount3D.textContent = `${radarFrameIndex + 1} / ${rainViewerFrames.length} кадров`;
+    if (radarFrameTime3D) radarFrameTime3D.textContent = formatWeatherTime(frame.time);
+    if (weatherTimeLabel) weatherTimeLabel.textContent = formatWeatherTime(frame.time);
+    if (weatherSourceLabel) weatherSourceLabel.textContent = 'RainViewer · исторические наблюдения';
+    if (weatherOverlayNote) weatherOverlayNote.textContent = 'Архив примерно за последние 2 часа. Это фактические радарные кадры, не прогноз движения осадков.';
+  }
+  function removeWeatherOverlayFromMap() {
+    if (!map.isStyleLoaded()) return;
+    if (map.getLayer(WEATHER_LAYER_ID)) map.removeLayer(WEATHER_LAYER_ID);
+    if (map.getSource(WEATHER_SOURCE_ID)) map.removeSource(WEATHER_SOURCE_ID);
+  }
+  function addWeatherOverlayToMap(tiles, attribution, maxzoom = 18) {
+    if (!map.isStyleLoaded()) return false;
+    removeWeatherOverlayFromMap();
+    map.addSource(WEATHER_SOURCE_ID, {
+      type:'raster', tiles:[tiles], tileSize:256, minzoom:0, maxzoom,
+      attribution
+    });
+    const styleLayers = map.getStyle().layers || [];
+    const beforeLayer = styleLayers.find(layer =>
+      layer.id.includes('road') || layer.id.includes('highway') || layer.id.includes('bridge') || layer.type === 'symbol'
+    )?.id;
+    map.addLayer({
+      id:WEATHER_LAYER_ID, type:'raster', source:WEATHER_SOURCE_ID,
+      paint:{'raster-opacity':weatherOpacity,'raster-fade-duration':220}
+    }, beforeLayer);
+    return true;
+  }
+  async function setWeatherLayer(name, notifyParent = false) {
+    const allowed = name === 'none' || name === 'radar' || OWM_LAYER_NAMES.has(name);
+    if (!allowed) return;
+    const requestId = ++weatherLayerRequestId;
+    activeWeatherLayer = name;
+    updateWeatherLayerButtons();
+    stopRadarPlayback();
+    if (weatherControls) weatherControls.hidden = name === 'none';
+    if (radarTimeline) radarTimeline.hidden = name !== 'radar';
+    if (rainViewerCredit) rainViewerCredit.hidden = name !== 'radar';
+    if (notifyParent && window.parent !== window) {
+      window.parent.postMessage({type:'weatherpro:weather-layer-changed', layer:name}, window.location.origin);
+    }
+    if (name === 'none') {
+      removeWeatherOverlayFromMap();
+      if (weatherSourceLabel) weatherSourceLabel.textContent = 'Погодный слой выключен';
+      if (weatherTimeLabel) weatherTimeLabel.textContent = '—';
+      return;
+    }
+    try {
+      let tileUrl = '';
+      let attribution = '';
+      let maxzoom = 18;
+      if (name === 'radar') {
+        if (weatherSourceLabel) weatherSourceLabel.textContent = 'Загружаем радар RainViewer…';
+        await loadRainViewerFrames();
+        if (requestId !== weatherLayerRequestId) return;
+        radarFrameIndex = Math.max(0, rainViewerFrames.length - 1);
+        tileUrl = radarTileUrl(rainViewerFrames[radarFrameIndex]);
+        attribution = 'Weather data by <a href="https://www.rainviewer.com/" target="_blank" rel="noopener noreferrer">RainViewer</a>';
+        maxzoom = 7;
+        if (rainViewerCredit) rainViewerCredit.hidden = false;
+        updateRadarControls3D();
+        if (weatherTimeLabel) weatherTimeLabel.textContent = formatWeatherTime(rainViewerFrames[radarFrameIndex].time);
+      } else {
+        if (!owmApiKey) throw new Error('Слой OpenWeather требует настройки ключа в основной странице Weather Pro. Радар RainViewer работает без ключа.');
+        tileUrl = `https://tile.openweathermap.org/map/${name}/{z}/{x}/{y}.png?appid=${encodeURIComponent(owmApiKey)}`;
+        attribution = '© OpenWeatherMap';
+        if (weatherSourceLabel) weatherSourceLabel.textContent = weatherLayerTitles[name];
+        if (weatherTimeLabel) weatherTimeLabel.textContent = 'Обновление источника';
+        if (weatherOverlayNote) weatherOverlayNote.textContent = 'Тематическая погодная плитка OpenWeatherMap. Доступность зависит от прав и тарифа API-ключа.';
+      }
+      if (requestId !== weatherLayerRequestId) return;
+      if (!map.isStyleLoaded()) await new Promise(resolve => map.once('style.load', resolve));
+      if (requestId !== weatherLayerRequestId) return;
+      if (!addWeatherOverlayToMap(tileUrl, attribution, maxzoom)) throw new Error('Карта ещё загружается');
+      if (weatherOverlayNote && name === 'radar') weatherOverlayNote.textContent = 'Архив примерно за последние 2 часа. Это фактические радарные кадры, не прогноз движения осадков.';
+    } catch (error) {
+      if (requestId !== weatherLayerRequestId) return;
+      removeWeatherOverlayFromMap();
+      if (weatherSourceLabel) weatherSourceLabel.textContent = 'Погодный слой временно недоступен';
+      if (weatherTimeLabel) weatherTimeLabel.textContent = '—';
+      if (weatherOverlayNote) weatherOverlayNote.textContent = String(error?.message || 'Проверьте соединение и источник данных.');
+      console.warn('[Weather Pro/V24 map layer]', error);
+    }
+  }
+  function updateRadarFrameOn3DMap(index) {
+    if (!rainViewerFrames.length || activeWeatherLayer !== 'radar') return;
+    radarFrameIndex = Math.max(0, Math.min(Number(index) || 0, rainViewerFrames.length - 1));
+    const source = map.getSource(WEATHER_SOURCE_ID);
+    const frame = rainViewerFrames[radarFrameIndex];
+    if (source && typeof source.setTiles === 'function') source.setTiles([radarTileUrl(frame)]);
+    else if (map.isStyleLoaded()) addWeatherOverlayToMap(radarTileUrl(frame), 'Weather data by RainViewer', 7);
+    updateRadarControls3D();
+  }
+  radarSlider3D?.addEventListener('input', () => updateRadarFrameOn3DMap(radarSlider3D.value));
+  radarPlay3D?.addEventListener('click', () => {
+    if (!rainViewerFrames.length || activeWeatherLayer !== 'radar') return;
+    if (radarPlaybackTimer) { stopRadarPlayback(); return; }
+    radarPlay3D.setAttribute('aria-pressed','true');
+    radarPlay3D.innerHTML = '<i class="fa-solid fa-pause" aria-hidden="true"></i>';
+    radarPlaybackTimer = window.setInterval(() => {
+      if (document.hidden || activeWeatherLayer !== 'radar') return;
+      const next = radarFrameIndex >= rainViewerFrames.length - 1 ? 0 : radarFrameIndex + 1;
+      updateRadarFrameOn3DMap(next);
+    }, 850);
+  });
+  weatherOpacitySlider?.addEventListener('input', () => {
+    weatherOpacity = Math.max(0.1, Math.min(1, Number(weatherOpacitySlider.value) / 100));
+    if (weatherOpacityValue) weatherOpacityValue.textContent = `${Math.round(weatherOpacity * 100)}%`;
+    if (map.getLayer(WEATHER_LAYER_ID)) map.setPaintProperty(WEATHER_LAYER_ID, 'raster-opacity', weatherOpacity);
+  });
+  document.querySelectorAll('[data-weather]').forEach(button => {
+    button.addEventListener('click', () => setWeatherLayer(button.dataset.weather, true));
+  });
+  map.on('error', event => {
+    if (event?.sourceId !== WEATHER_SOURCE_ID || activeWeatherLayer === 'none') return;
+    if (weatherSourceLabel) weatherSourceLabel.textContent = 'Ошибка загрузки погодных тайлов';
+    if (weatherOverlayNote) weatherOverlayNote.textContent = activeWeatherLayer === 'radar'
+      ? 'RainViewer не вернул часть тайлов. Проверьте сеть или выберите другой радарный кадр.'
+      : 'OpenWeatherMap не загрузил плитки. Проверьте доступ API-ключа к этому слою; радар RainViewer доступен отдельно.';
   });
 
   // Инициализация спутникового источника (Esri World Imagery - бесплатные спутниковые снимки высокого разрешения)
@@ -376,7 +647,7 @@
 
     for (const layer of layers) {
       const id = layer.id;
-      if (id === 'satellite-layer' || id === 'realistic-3d-buildings') continue;
+      if (id === 'satellite-layer' || id === 'realistic-3d-buildings' || id.startsWith('wp-weather-')) continue;
 
       if (mode === 'map') {
         // Обычная векторная 3D-карта
@@ -411,16 +682,22 @@
       map.setPaintProperty('realistic-3d-buildings', 'fill-extrusion-opacity', mode === 'hybrid' ? 0.35 : 0.88);
     }
 
-    // Обновляем активный пункт в меню
-    document.querySelectorAll('.layer-option').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.mode === mode);
+    // Погодный растр остаётся поверх любой подложки: карта / спутник / гибрид.
+    if (map.getLayer(WEATHER_LAYER_ID)) map.setLayoutProperty(WEATHER_LAYER_ID, 'visibility', activeWeatherLayer === 'none' ? 'none' : 'visible');
+
+    // Обновляем активный пункт выбора базовой карты.
+    document.querySelectorAll('[data-mode]').forEach(btn => {
+      const selected = btn.dataset.mode === mode;
+      btn.classList.toggle('active', selected);
+      btn.setAttribute('aria-pressed', String(selected));
     });
   }
 
-  document.querySelectorAll('.layer-option').forEach(btn => {
+  document.querySelectorAll('[data-mode]').forEach(btn => {
     btn.addEventListener('click', () => {
       applyMapMode(btn.dataset.mode);
       layersMenu.classList.remove('open');
+      menuBtn.setAttribute('aria-expanded','false');
     });
   });
 
@@ -436,14 +713,20 @@
     } else pendingParentCity=city;
   }
   window.addEventListener('message',event=>{
-    if(event.source!==window.parent)return;
+    if(event.source!==window.parent || event.origin!==window.location.origin)return;
     const data=event.data||{};
     if(data.type==='weatherpro:set-city')setParentWeatherCity(data);
+    if(data.type==='weatherpro:set-config'){
+      owmApiKey=String(data.owmKey||'').slice(0,160);
+      if(OWM_LAYER_NAMES.has(activeWeatherLayer)) setWeatherLayer(activeWeatherLayer,false);
+    }
+    if(data.type==='weatherpro:set-weather-layer')setWeatherLayer(String(data.layer||'none'),false);
     if(data.type==='weatherpro:resize-map')setTimeout(()=>map.resize(),80);
   });
   map.on('style.load',()=>{
     setupSatelliteAnd3D();
     if(pendingParentCity){const city=pendingParentCity;pendingParentCity=null;setParentWeatherCity(city);}
+    if(activeWeatherLayer!=='none')setWeatherLayer(activeWeatherLayer,false);
   });
   map.once('load',()=>{
     try{window.parent.postMessage({type:'weatherpro:map-ready'},'*');}catch(e){}
@@ -466,6 +749,15 @@
     geolocate.trigger();
     btnLocate.classList.add('active');
     btnLocate.setAttribute('aria-pressed','true');
+  });
+  document.getElementById('btn-storm-center')?.addEventListener('click', () => {
+    if (window.parent !== window) {
+      window.parent.postMessage({type:'weatherpro:open-storm-center'}, window.location.origin);
+    } else {
+      const status = document.getElementById('weather-overlay-note');
+      if (status) status.textContent = 'Storm Center находится в основной панели Weather Pro.';
+      layersMenu.classList.remove('open');
+    }
   });
 
   // Переключение День / Ночь

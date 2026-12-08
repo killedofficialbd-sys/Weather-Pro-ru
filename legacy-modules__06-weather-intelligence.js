@@ -165,6 +165,7 @@ async function analyzeWeatherRoute(){
     weatherPoints.forEach(p=>{if(p.rain>=60)risks.push(`${p.label}: вероятность осадков ${Math.round(p.rain)}%`);if(p.wind>=12)risks.push(`${p.label}: сильный ветер ${Number(p.wind).toFixed(1)} м/с`);if(p.code>=95)risks.push(`${p.label}: прогнозируется гроза`);if(p.code>=71&&p.code<=77)risks.push(`${p.label}: ожидается снег`);if(Number(p.temp)<=0&&Number(p.mm)>=0.5)risks.push(`${p.label}: осадки при температуре около/ниже 0°C — возможна скользкая поверхность`);});
     riskBox.innerHTML=risks.length?`<strong>На что обратить внимание:</strong><br>${risks.map(x=>`<span class="wp5-risk-tag">${esc(x)}</span>`).join('')}`:weatherPoints.every(p=>p.available)?'<span class="wp5-risk-tag good">По выбранным контрольным точкам выраженных погодных рисков не обнаружено</span><p>Прогноз по контрольным точкам не заменяет оперативную дорожную информацию.</p>':`<span class="wp5-risk-tag">Часть погодных данных недоступна. Оценка рисков неполная.</span><p>${esc(forecastError?.message||'Для отдельных временных точек нет данных в горизонте прогноза.')}</p>`;
     wp5LastRoute={origin:a,destination:b,route,weatherPoints,depart};
+    if(typeof window.wp25RenderRouteReview==='function') window.wp25RenderRouteReview(wp5LastRoute);
     $('routeMap').classList.add('ready');
     wp5InitRouteMap();
     if(wp5RouteMap){

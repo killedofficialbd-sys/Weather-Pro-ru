@@ -27,7 +27,7 @@ function wp10DetectOS(ua,platform){
 }
 function wp10ReadGPU(){
   let canvas,gl;try{
-    canvas=document.createElement('canvas');gl=canvas.getContext('webgl2')||canvas.getContext('webgl');
+    canvas=document.createElement('canvas');gl=canvas.getContext('webgl2');
     if(!gl)return {renderer:null,vendor:null,maxTexture:null};
     const ext=gl.getExtension('WEBGL_debug_renderer_info');
     const renderer=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);
@@ -57,7 +57,7 @@ async function wp10GetDeviceData(){
   const heap=performance?.memory||null;
   const features={
     'WebGL':!!(window.WebGLRenderingContext),
-    'WebGL 2':!!(window.WebGL2RenderingContext),
+    'WebGL 2':!!(gpu?.renderer),
     'WebGPU':!!nav.gpu,
     'Service Worker':'serviceWorker'in nav,
     'Геолокация':!!nav.geolocation,

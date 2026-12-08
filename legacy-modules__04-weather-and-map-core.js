@@ -1084,9 +1084,10 @@ function showPage(id){
   if(id==='map') setTimeout(()=>{ mapInst && mapInst.invalidateSize(); if(currentRadarMode) updateRadarFrame(radarCurrentIdx); if(typeof wp13Resize3DMap==='function')wp13Resize3DMap(); },200);
   if(id==='intelligence'){wp6RenderIntelligence();if(wp10Prefs.autoBrief!==false)wp10RefreshAIForecast(false);}
   if(id==='stats')wp10RefreshStats(false);
-  if(id==='globe') wp6StartGlobe(); else wp6StopGlobe();
+  if(id==='globe'){if(!window.__wp025SkipAutoGlobeStart)wp6StartGlobe();}else wp6StopGlobe();
   if(id==='community'){wp6InitCommunityMap();wp6LoadCommunity();}
   if(id==='emergency') wp6LoadEmergency();
+  if(id==='predictive' && typeof window.wp25OnOpen==='function') window.wp25OnOpen();
   if(id==='confidence' && !WP6_STATE.confidenceLoaded) wp6LoadConfidence();
   if(id==='life') wp6RenderLife();
   if(id==='studio') wp6LoadStudio();

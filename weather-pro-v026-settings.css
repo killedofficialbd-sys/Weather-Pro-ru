@@ -1,0 +1,23 @@
+/* Weather Pro v0.026 — globe telemetry and accessible app settings. */
+.wp6-globe-wrap canvas.wp-globe-webgl2-canvas{width:min(100%,760px);height:auto;max-height:100%;margin:auto;display:block;touch-action:none;cursor:grab;background:radial-gradient(circle at 50% 45%,#102744 0,#061322 65%,#030914 100%);}
+.wp026-globe-telemetry{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;margin-top:8px;border:1px solid rgba(96,165,250,.16);border-radius:11px;background:rgba(15,35,60,.55);color:var(--text-secondary);font-size:10px;line-height:1.5;font-variant-numeric:tabular-nums;}
+#wp026GlobeMarkerCount{color:#93c5fd;font-weight:800;white-space:nowrap;}
+#wp026GlobeTelemetry{overflow-wrap:anywhere;}
+.wp026-settings-group{border:1px solid rgba(96,165,250,.2);border-radius:15px;padding:15px;margin:0 0 17px;background:linear-gradient(145deg,rgba(37,99,235,.065),rgba(15,23,42,.14));}
+.wp026-setting-select{width:auto;min-width:145px;max-width:49%;padding:8px 11px;font-size:12px;}
+.wp026-time-row{align-items:center;}
+.wp026-time-fields{display:flex;gap:8px;align-items:center;}
+.wp026-time-fields label{display:flex;align-items:center;gap:5px;color:var(--text-secondary);font-size:11px;}
+.wp026-time-fields input{width:88px;background:rgba(15,23,42,.88);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:8px;font:inherit;color-scheme:dark;}
+.wp026-settings-actions{display:flex;gap:8px;flex-wrap:wrap;padding:12px 0 4px;}
+.wp026-settings-actions .wp6-action{flex:1 1 175px;justify-content:center;min-height:40px;font-size:11px;}
+.wp026-settings-status{padding:10px 12px;margin:8px 0;border-radius:10px;border:1px solid rgba(96,165,250,.2);background:rgba(37,99,235,.07);font-size:11px;line-height:1.55;color:var(--text-secondary);overflow-wrap:anywhere;}
+.wp026-settings-status.good{border-color:rgba(52,211,153,.3);background:rgba(16,185,129,.08);color:#86efac;}
+.wp026-settings-status.bad{border-color:rgba(248,113,113,.3);background:rgba(239,68,68,.08);color:#fca5a5;}
+.wp026-diagnostics{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;padding:12px;border-radius:10px;background:rgba(2,8,18,.75);border:1px solid rgba(148,163,184,.16);font:10px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;color:#cbd5e1;max-height:230px;overflow:auto;}
+html.wp026-font-large :is(p,.setting-label,.setting-description,.settings-title,.wp6-map-note,.wp025-settings-note,.wp026-settings-status){font-size:calc(1em + 1px);}
+html.wp026-font-xlarge :is(p,.setting-label,.setting-description,.settings-title,.wp6-map-note,.wp025-settings-note,.wp026-settings-status){font-size:calc(1em + 2px);}
+html.wp026-high-contrast{--text-secondary:#cbd5e1;--glass-border:rgba(226,232,240,.25);--border:#64748b;}
+html.wp026-high-contrast .settings-group,html.wp026-high-contrast .wp5-panel,html.wp026-high-contrast .wp10-panel{border-color:rgba(191,219,254,.35)!important;}
+html.wp026-high-contrast .setting-description,html.wp026-high-contrast .wp025-settings-note{color:#dbeafe!important;}
+@media(max-width:640px){.wp026-settings-group{padding:12px}.wp026-setting-select{min-width:112px;max-width:50%;font-size:11px}.wp026-time-fields{gap:5px}.wp026-time-fields input{width:78px;padding:7px}.wp026-settings-actions .wp6-action{flex:1 1 135px}.wp026-globe-telemetry{font-size:9px}}

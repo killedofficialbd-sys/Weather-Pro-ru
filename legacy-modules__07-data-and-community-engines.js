@@ -148,8 +148,36 @@ function wp6SetGlobeSpin(on){
   else wp6StopGlobe();
 }
 function wp6GlobeReset(){if(!WP6_STATE.globe)return;WP6_STATE.globe.rotation=[0,-12,0];wp6GlobeDraw();}
+// Stable D3/Canvas2D fallback API. Keep this reference separate from the WebGL2 launcher.
+window.wp026LegacyD3Globe={
+  start:async function(){
+    if(WP6_STATE.globeTimer){clearInterval(WP6_STATE.globeTimer);WP6_STATE.globeTimer=null;}
+    const status=$('wp6GlobeStatus');if(status)status.textContent='Запускаем резервную географическую карту…';
+    await wp6EnsureGlobeLibraries();
+    if(!WP6_STATE.globe?.countries){const topo=await wp6FetchWorldTopology();const countries=window.topojson.feature(topo,topo.objects.countries);const previous=WP6_STATE.globe||{};WP6_STATE.globe={...previous,countries,rotation:previous.rotation||[0,-12,0],spin:previous.spin!==false,drag:false};}
+    if(!wp6GlobeDraw())throw new Error('D3 Geo не смог отрисовать резервную карту.');
+    const spin=$('wp6GlobeSpin');const enabled=spin?!!spin.checked:WP6_STATE.globe.spin!==false;WP6_STATE.globe.spin=enabled;
+    if(enabled)this.setSpin(true);
+    if(status)status.textContent='Резервная карта 2D активна. WebGL 2 недоступен; карта не является 3D-сферой.';
+    return true;
+  },
+  stop:function(){if(WP6_STATE.globeTimer){clearInterval(WP6_STATE.globeTimer);WP6_STATE.globeTimer=null;}},
+  setSpin:function(on){if(!WP6_STATE.globe)return;WP6_STATE.globe.spin=!!on;this.stop();if(on)WP6_STATE.globeTimer=setInterval(()=>{if(wpPerformanceShouldPause()||!$('globe-page')?.classList.contains('active'))return;WP6_STATE.globe.rotation[0]+=.16;wp6GlobeDraw();},90);},
+  reset:function(){if(!WP6_STATE.globe)return;WP6_STATE.globe.rotation=[0,-12,0];wp6GlobeDraw();},
+  draw:wp6GlobeDraw
+};
+window.wp026LoadEarthCountries=async function(){
+  if(WP6_STATE.globe?.countries)return WP6_STATE.globe.countries;
+  await wp6EnsureGlobeLibraries();
+  const topo=await wp6FetchWorldTopology();
+  const countries=window.topojson.feature(topo,topo.objects.countries);
+  const previous=WP6_STATE.globe||{};
+  WP6_STATE.globe={...previous,countries,rotation:previous.rotation||[0,-12,0],spin:false,drag:false};
+  return countries;
+};
+
 function wp6GlobeDraw(){
-  const canvas=$('wp6GlobeCanvas'),state=WP6_STATE.globe,d3Api=window.d3;
+  const canvas=$('wp6GlobeFallbackCanvas')||$('wp6GlobeCanvas'),state=WP6_STATE.globe,d3Api=window.d3;
   if(!canvas||!state?.countries)return false;
   if(!d3Api||typeof d3Api.geoOrthographic!=='function'||typeof d3Api.geoPath!=='function'||typeof d3Api.geoGraticule10!=='function'){
     const status=$('wp6GlobeStatus');if(status)status.textContent='Библиотека D3 Geo загружена не полностью. Перезагрузите страницу.';
@@ -290,6 +318,7 @@ async function wp6LoadEmergency(){
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
     const res=await fetch(feed,{signal:controller.signal,cache:'no-store'});clearTimeout(timer);if(!res.ok)throw new Error(`HTTP ${res.status}`);
     const xmlText=await res.text(),xml=new DOMParser().parseFromString(xmlText,'application/xml');if(xml.querySelector('parsererror'))throw new Error('Не удалось разобрать Atom feed');
+    if(typeof window.wp25RenderMeteoAlarmGeometry==='function')window.wp25RenderMeteoAlarmGeometry(xml);
     const entries=Array.from(xml.querySelectorAll('entry')).slice(0,20);
     if(!entries.length){box.innerHTML='<div class="wp6-status">В загруженной ленте сейчас нет активных записей. Это не отменяет необходимости проверять официальный национальный источник перед опасной погодой.</div>';return;}
     box.innerHTML=entries.map(entry=>{const title=entry.querySelector('title')?.textContent?.trim()||'Погодное предупреждение';const content=entry.querySelector('summary,content')?.textContent?.trim()||'';const updated=entry.querySelector('updated,published')?.textContent?.trim();const href=entry.querySelector('link[rel="alternate"]')?.getAttribute('href')||entry.querySelector('link')?.getAttribute('href')||feed;return `<article class="wp6-list-item"><div class="wp6-list-icon">${wp5FaIcon('fa-triangle-exclamation')}</div><div><strong>${esc(title)}</strong><p>${esc(content.slice(0,420))}</p><div class="wp6-map-note">${updated?esc(wp6FmtTime(new Date(updated))):'Время публикации не указано'} · <a class="wp6-source" href="${esc(href)}" target="_blank" rel="noopener">Источник</a></div></div></article>`;}).join('');

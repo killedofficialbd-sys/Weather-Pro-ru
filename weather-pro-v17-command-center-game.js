@@ -54,7 +54,7 @@
     setText('wp17SystemScoreMeta',`${healthy} из ${checks.length} проверок доступны`);
     setText('wp17SystemState',score>=75?'Система в рабочем состоянии':score>=50?'Есть ограничения':'Требуется внимание');
     setText('wp17SystemCheckedAt',new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'}));
-    setText('wp17CurrentVersion','V23.1 · Static Web');
+    setText('wp17CurrentVersion','v0.027 · Static Web · Native WebGL 2');
     const auth=checks.find(x=>x.label==='Аккаунт');
     setText('wp17AccountState',auth.ok?(isFounder()?'Основатель':'Подключён'):'Гость');
     setText('wp17NetworkState',navigator.onLine?'Онлайн':'Офлайн');
@@ -62,7 +62,7 @@
     const list=$('wp17SystemChecks');
     if(list)list.innerHTML=checks.map(c=>`<div class="wp17-scan-row"><span>${c.label}</span><strong style="color:${c.ok?'#34d399':'#fbbf24'}">${c.ok?'ДОСТУПНО':'ОГРАНИЧЕНО'} · ${c.detail.replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}</strong></div>`).join('');
     const led=$('wp17SystemLed');if(led){led.classList.toggle('warn',score<75);}
-    window.wp17LastSystemReport={product:'Weather Pro',version:'V18.0',createdAt:new Date().toISOString(),score,checks:checks.map(c=>({name:c.label,available:c.ok,detail:c.detail})),runtime:{online:navigator.onLine,standalone:!!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches),serviceWorkerSupported:'serviceWorker' in navigator,serviceWorkerControlled:!!navigator.serviceWorker?.controller,language:navigator.language,viewport:{width:innerWidth,height:innerHeight}},weather:{loaded:!!(typeof lastWeatherData!=='undefined'&&lastWeatherData),city:(typeof lastWeatherData!=='undefined'&&lastWeatherData?.name)||null}};
+    window.wp17LastSystemReport={product:'Weather Pro',version:'v0.027',createdAt:new Date().toISOString(),score,checks:checks.map(c=>({name:c.label,available:c.ok,detail:c.detail})),runtime:{online:navigator.onLine,standalone:!!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches),serviceWorkerSupported:'serviceWorker' in navigator,serviceWorkerControlled:!!navigator.serviceWorker?.controller,language:navigator.language,viewport:{width:innerWidth,height:innerHeight}},weather:{loaded:!!(typeof lastWeatherData!=='undefined'&&lastWeatherData),city:(typeof lastWeatherData!=='undefined'&&lastWeatherData?.name)||null}};
     return window.wp17LastSystemReport;
   }
   window.wp17RefreshCommandCenter=renderCommandCenter;
@@ -79,7 +79,7 @@
   const gameCanvas=$('wp18StormCanvas3D');
   const fallbackWrap=$('wp18LegacyFallback');
   let gameActive=false,gameState='idle',gameRaf=0,gameLast=0,gameScene=null,gameRenderer=null,gameCamera=null,gameTHREE=null;
-  let gameScore=0,gameBest=0,gameElapsed=0,gameSpeed=22,gameSpawn=0,orbSpawn=0,gameObjects=[],gameKeys={left:false,right:false,up:false,down:false,boost:false};
+  let gameScore=0,gameBest=0,gameElapsed=0,gameSpeed=22,gameSpawn=0,orbSpawn=0,gameObjects=[],gameKeys={left:false,right:false,up:false,down:false,boost:false},gameThreeInitPromise=null,gameFallbackLoaded=false,gameFallbackPromise=null;
   const gameBounds={x:7.2,y:3.1};
   try{gameBest=Number(localStorage.getItem('wp17_storm_runner_best')||0)||0;}catch(_){gameBest=0;}
   function gameText(id,value){const el=$(id);if(el)el.textContent=String(value??'—');}
@@ -159,7 +159,7 @@
   }
   function gameResize(){if(!gameRenderer||!gameCamera||!gameCanvas)return;const box=gameCanvas.getBoundingClientRect();const w=Math.max(280,box.width||gameCanvas.clientWidth||900),h=Math.max(180,box.height||w*.5625);gameRenderer.setSize(w,h,false);gameCamera.aspect=w/h;gameCamera.updateProjectionMatrix();}
   function init3DGame(THREE){
-    gameTHREE=THREE;const lowPowerDevice=matchMedia('(pointer:coarse)').matches||(Number(navigator.deviceMemory||8)<=4);const renderer=new THREE.WebGLRenderer({canvas:gameCanvas,antialias:!lowPowerDevice,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,lowPowerDevice?1.1:1.5));renderer.setSize(gameCanvas.clientWidth||960,540,false);renderer.shadowMap.enabled=!lowPowerDevice;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;gameRenderer=renderer;
+    gameTHREE=THREE;const lowPowerDevice=matchMedia('(pointer:coarse)').matches||(Number(navigator.deviceMemory||8)<=4);const gameContextAttributes=window.wp025GetWebGLContextAttributes?.(true)||{alpha:false,antialias:!lowPowerDevice,depth:true,stencil:false,powerPreference:lowPowerDevice?'low-power':'high-performance',preserveDrawingBuffer:false};const gameGL=gameCanvas?.getContext('webgl2',gameContextAttributes);if(!gameGL)throw new Error('Storm Runner: WebGL 2 недоступен. Запускается 2D-резерв.');const gameGLVersion=String(gameGL.getParameter(gameGL.VERSION)||'');if(!/WebGL 2/i.test(gameGLVersion))throw new Error('Storm Runner получил не WebGL 2: '+gameGLVersion);const renderer=new THREE.WebGLRenderer({canvas:gameCanvas,context:gameGL,...gameContextAttributes});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,lowPowerDevice?1.1:1.5));renderer.setSize(gameCanvas.clientWidth||960,540,false);renderer.shadowMap.enabled=!lowPowerDevice;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;gameRenderer=renderer;
     const scene=new THREE.Scene();scene.background=new THREE.Color(0x08162b);scene.fog=new THREE.FogExp2(0x0a1a30,.012);gameScene=scene;
     const camera=new THREE.PerspectiveCamera(58,1,.1,190);camera.position.set(0,5.2,13.5);camera.lookAt(0,.3,-18);gameCamera=camera;
     scene.add(new THREE.HemisphereLight(0x9bcfff,0x101a2b,1.4));const sun=new THREE.DirectionalLight(0xc3ddff,2.35);sun.position.set(-7,13,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.near=1;sun.shadow.camera.far=48;scene.add(sun);
@@ -178,7 +178,7 @@
     gameScene.userData={drone,cloudGroups,obstacles:[],floor,grid,trackMat,stormLights:[],rain,rainGeo,stormFlash,flashTimer:4+Math.random()*5,flashStrength:0};
     gameResize();window.addEventListener('resize',gameResize,{passive:true});
     const ro=window.ResizeObserver?new ResizeObserver(gameResize):null;if(ro)ro.observe(gameCanvas.parentElement);gameScene.userData.resizeObserver=ro;
-    gameText('wp18GameEngineState','3D ENGINE · ГОТОВ');
+    gameText('wp18GameEngineState','3D ENGINE · ГОТОВ · WebGL 2');
     return scene;
   }
   function gameAddObject(type){
@@ -218,7 +218,7 @@
   window.wp17GameStart=function(){gameReset();};
   window.wp17GamePause=function(){if(gameState==='running'){gameState='paused';gameText('wp17GamePauseButton','Продолжить');}else if(gameState==='paused'){gameState='running';gameText('wp17GamePauseButton','Пауза');gameStartLoop();}};
   window.wp17GameReset=function(){gameReset();};
-  window.wp17GamePageOpened=function(){gameActive=true;if(gameState==='idle')gameOverlay('Storm Runner 3D','Пилотируй дрон над грозовым фронтом. Уклоняйся от разрядов, собирай голубые энергетические ядра.','Начать полёт');gameStartLoop();gameStats();};
+  window.wp17GamePageOpened=async function(){gameActive=true;if(gameState==='idle')gameOverlay('Storm Runner 3D','Пилотируй дрон над грозовым фронтом. Уклоняйся от разрядов, собирай голубые энергетические ядра.','Начать полёт');await start3D();if(gameRenderer){gameStartLoop();gameStats();}};
   window.wp17GamePageClosed=function(){gameActive=false;Object.keys(gameKeys).forEach(k=>gameKeys[k]=false);if(gameRaf){cancelAnimationFrame(gameRaf);gameRaf=0;}};
   function bindGameControl(id,key){const button=$(id);if(!button)return;const set=(value,e)=>{e?.preventDefault();gameKeys[key]=value;button.classList.toggle('pressed',value);};button.addEventListener('pointerdown',e=>{set(true,e);try{button.setPointerCapture(e.pointerId);}catch(_){}});['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(type=>button.addEventListener(type,e=>set(false,e)));}
   bindGameControl('wp17GameLeft','left');bindGameControl('wp17GameRight','right');bindGameControl('wp18GameUp','up');bindGameControl('wp18GameDown','down');bindGameControl('wp18GameBoost','boost');
@@ -226,6 +226,46 @@
   window.addEventListener('keydown',e=>{if(!gameActive||gameState!=='running')return;const k=e.key.toLowerCase();const map={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowup:'up',w:'up',arrowdown:'down',s:'down',shift:'boost'};if(map[k]){gameKeys[map[k]]=true;e.preventDefault();}});
   window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();const map={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowup:'up',w:'up',arrowdown:'down',s:'down',shift:'boost'};if(map[k])gameKeys[map[k]]=false;});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){Object.keys(gameKeys).forEach(k=>gameKeys[k]=false);if(gameState==='running'){gameState='paused';gameText('wp17GamePauseButton','Продолжить');}}});
-  async function start3D(){try{const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.168.0/build/three.module.js');init3DGame(THREE);if(gameActive)gameStartLoop();}catch(error){console.warn('[WeatherPro/StormRunner] 3D недоступен, включаем 2D fallback:',error);gameText('wp18GameEngineState','РЕЗЕРВНЫЙ РЕЖИМ · 2D');if(gameCanvas)gameCanvas.style.display='none';if(fallbackWrap)fallbackWrap.hidden=false;const script=document.createElement('script');script.src='./weather-pro-v17-game-fallback.js?v=18.0';script.onload=()=>{if(gameActive)window.wp17GamePageOpened?.();};script.onerror=()=>gameOverlay('Игра недоступна','Не удалось загрузить 3D-движок и резервный режим. Проверь соединение и обнови страницу.','Повторить');document.body.appendChild(script);}}
-  start3D();
+  async function start3D(){
+    if(gameRenderer)return true;
+    if(gameThreeInitPromise)return gameThreeInitPromise;
+    gameThreeInitPromise=(async()=>{
+      try{
+        gameText('wp18GameEngineState','WEBGL 2 · ЗАГРУЗКА');
+        let THREE=null,lastError=null;
+        for(const url of ['https://cdn.jsdelivr.net/npm/three@0.168.0/build/three.module.js','https://unpkg.com/three@0.168.0/build/three.module.js']){
+          try{THREE=await import(url);if(THREE?.WebGLRenderer)break;}catch(e){lastError=e;}
+        }
+        if(!THREE?.WebGLRenderer)throw lastError||new Error('Не удалось загрузить Three.js');
+        init3DGame(THREE);
+        if(gameActive)gameStartLoop();
+        return true;
+      }catch(error){
+        console.warn('[WeatherPro/StormRunner] WebGL 2 недоступен, включаем 2D fallback:',error);
+        gameText('wp18GameEngineState','WEBGL 2 НЕДОСТУПЕН · 2D');
+        if(gameCanvas)gameCanvas.style.display='none';
+        if(fallbackWrap)fallbackWrap.hidden=false;
+        if(!gameFallbackPromise){
+          gameFallbackPromise=new Promise(resolve=>{
+            const script=document.createElement('script');
+            script.src='./weather-pro-v17-game-fallback.js?v=0.027';
+            script.onload=()=>{
+              gameFallbackLoaded=true;
+              resolve(false);
+              // The fallback module replaces wp17GamePageOpened; call that new handler once loaded.
+              if(gameActive&&typeof window.wp17GamePageOpened==='function')window.wp17GamePageOpened();
+            };
+            script.onerror=()=>{
+              gameOverlay('Игра недоступна','Не удалось загрузить 3D-движок и резервный режим. Проверь соединение и обнови страницу.','Повторить');
+              resolve(false);
+            };
+            document.body.appendChild(script);
+          });
+        }
+        await gameFallbackPromise;
+        return false;
+      }
+    })().finally(()=>{gameThreeInitPromise=null;});
+    return gameThreeInitPromise;
+  }
 })();

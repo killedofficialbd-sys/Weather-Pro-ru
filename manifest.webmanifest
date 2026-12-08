@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Weather Pro V20 — Security Center",
-  "short_name": "Weather Pro V20",
-  "description": "Weather Pro V20: погода, карты, социальная система и центр безопасности аккаунта.",
+  "name": "Weather Pro v0.028 — NEXT DIMENSION",
+  "short_name": "Weather Pro",
+  "description": "World Hub: Space Explorer, Earth Simulator, Global Events, Nature Intelligence, Time Machine, Personal World and Performance Lab.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -56,6 +56,28 @@
       "name": "Статистика",
       "short_name": "Статистика",
       "url": "./?page=stats",
+      "icons": [
+        {
+          "src": "./weather-icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Native WebGL 2 Earth",
+      "short_name": "Native WebGL 2 Earth",
+      "url": "./?page=predictive",
+      "icons": [
+        {
+          "src": "./weather-icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "World Hub · Next Dimension",
+      "short_name": "World Hub",
+      "url": "./?page=worldhub",
       "icons": [
         {
           "src": "./weather-icon-192.png",

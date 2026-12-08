@@ -697,18 +697,28 @@ async function getWeather(city){
       .then(x => x.ok ? x.json() : null).then(j => j && renderAQIForecast(j)).catch(()=>{});
     updateFavBtn(); updateWidget();
     updateMap(d.coord.lat,d.coord.lon);
-    showNotification(`Погода: ${d.name}`);
+    window.wp15UpdateGlobeMarkers?.();
+    if(!window.__wp026AutoRefreshing)showNotification(`Погода: ${d.name}`);
     saveLast(city); addToSearch(city);
     lastFetchAt[key]=Date.now();
     renderMultiCityHome();
   }catch(e){
     console.warn(e);
     const c=cacheGet(city);
-    if(c){ renderAll(c); showNotification('Офлайн-данные',false); }
+    if(c){ renderAll(c); if(!window.__wp026AutoRefreshing)showNotification('Офлайн-данные',false); }
+    else if(window.__wp026AutoRefreshing){const label=$('currentTemp');if(label)label.textContent='—';const note=$('weatherDescription');if(note)note.textContent='Не удалось обновить реальные данные. Повторите попытку при наличии сети.';}
     else { showNotification('Ошибка загрузки',true); loadTestForecast(); }
   } finally { showLoading(false); }
 }
 window.getWeather=getWeather;
+// v0.026: force a real refresh by bypassing the legacy city TTL, without clearing user data.
+window.wp026RefreshCurrentWeather=async function(){
+  let city='';try{city=currentCity||localStorage.getItem(KEYS.LAST)||'';}catch(_){}
+  if(!city)return null;
+  try{lastFetchAt[String(city).toLowerCase()]=0;}catch(_){}
+  window.__wp026AutoRefreshing=true;
+  try{return await getWeather(city);}finally{window.__wp026AutoRefreshing=false;}
+};
 function renderAll(c){
   renderCurrent(c.current);
   if(c.forecast){ renderForecast(c.forecast); renderHourly(c.forecast); renderCharts(c.forecast); renderStats(c.forecast); renderNowcast(c.forecast); }
