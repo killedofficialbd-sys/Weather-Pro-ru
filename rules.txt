@@ -712,8 +712,10 @@ service cloud.firestore {
       allow get: if signedIn()
         && (resource.data.callerId == request.auth.uid || resource.data.calleeId == request.auth.uid)
         && chatMember(resource.data.chatId);
+      // Each participant may list only calls where their own UID is one endpoint.
+      // Clients issue separate callerId and calleeId equality queries for history.
       allow list: if signedIn()
-        && resource.data.calleeId == request.auth.uid;
+        && (resource.data.calleeId == request.auth.uid || resource.data.callerId == request.auth.uid);
 
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['callerId', 'callerName', 'calleeId', 'chatId', 'type', 'offer', 'status', 'createdAt'])
@@ -743,8 +745,10 @@ service cloud.firestore {
         && request.resource.data.chatId == resource.data.chatId
         && request.resource.data.type == resource.data.type
         && request.resource.data.offer == resource.data.offer
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer', 'status', 'updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer', 'status', 'updatedAt', 'endedAt', 'durationSeconds'])
         && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp)
+        && (!('endedAt' in request.resource.data) || request.resource.data.endedAt is timestamp)
+        && (!('durationSeconds' in request.resource.data) || (request.resource.data.durationSeconds is int && request.resource.data.durationSeconds >= 0 && request.resource.data.durationSeconds <= 86400))
         && (
           (request.auth.uid == resource.data.calleeId
             && resource.data.status == 'ringing'

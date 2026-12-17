@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="weatherpro-page" content="3d-satellite-map" />
-  <title>Weather Pro v0.027 — 3D погодная карта</title>
+  <title>Weather Pro v0.029 — MATTE GLASS 3D погодная карта</title>
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js'"></script>
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css'" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
@@ -204,6 +204,34 @@
     .weather-rainviewer-credit:hover{text-decoration:underline}
     @media(max-width:560px){.layers-menu{max-height:min(68vh,560px);width:min(300px,calc(100vw - 20px));right:0}.layer-option{font-size:12px;padding:9px 10px}}
 
+
+    /* Weather Pro v0.029 — matching matte-glass controls; map tiles/canvas remain crisp. */
+    .layer-toggle-btn, .layers-menu, .bottom-controls, .map-controls-toggle,
+    .map-city-chip, .weather-overlay-controls, .maplibregl-ctrl-group,
+    .maplibregl-ctrl-attrib, .ctrl-btn, .layer-option, .weather-radar-play {
+      background-color: rgba(17, 31, 51, .76) !important;
+      border: 1px solid rgba(218, 234, 255, .17) !important;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .055) !important;
+      -webkit-backdrop-filter: blur(14px) saturate(1.14) !important;
+      backdrop-filter: blur(14px) saturate(1.14) !important;
+    }
+    .layers-menu { background: rgba(13, 26, 44, .91) !important; }
+    .ctrl-btn { color: #e6f2ff !important; }
+    .ctrl-btn.active, .layer-option.active, .layer-option.weather-layer-option.active,
+    .weather-radar-play[aria-pressed="true"] {
+      background: linear-gradient(135deg, rgba(37, 99, 235, .62), rgba(79, 70, 229, .48)) !important;
+      border-color: rgba(147, 197, 253, .48) !important;
+    }
+    .weather-overlay-controls { background: rgba(13, 26, 44, .78) !important; }
+    .maplibregl-ctrl-group button { background: rgba(17, 31, 51, .78) !important; }
+    .maplibregl-ctrl-group button + button { border-top: 1px solid rgba(218, 234, 255, .13) !important; }
+    @media (max-width: 560px) {
+      .layer-toggle-btn, .layers-menu, .bottom-controls, .map-controls-toggle,
+      .map-city-chip, .weather-overlay-controls { -webkit-backdrop-filter: blur(9px) !important; backdrop-filter: blur(9px) !important; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .layer-toggle-btn, .ctrl-btn, .layer-option { transition-duration: .01ms !important; }
+    }
   </style>
 </head>
 <body data-weatherpro-page="3d-satellite-map">

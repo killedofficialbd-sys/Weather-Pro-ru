@@ -918,10 +918,35 @@ function showDayDetail(dayIndex){
     <div class="detail-item"><div class="detail-icon">${svg('i-wind')}</div><div class="detail-content"><div class="detail-label">Макс. ветер</div><div class="detail-value">${maxWind} м/с</div></div></div>
     <div class="detail-item" style="grid-column:1/-1"><div class="detail-icon">${svg('i-droplet')}</div><div class="detail-content"><div class="detail-label">Вероятность осадков</div><div class="detail-value">${rainProb}%</div></div></div>
   `;
-  $('dayDetailModal').classList.add('show');
+  const dayModal=document.getElementById('dayDetailModal');
+  if(dayModal){dayModal.classList.add('show');dayModal.setAttribute('aria-hidden','false');}
 }
-function closeDayDetail(){ $('dayDetailModal').classList.remove('show'); }
+function closeDayDetail(){
+  const dayModal=document.getElementById('dayDetailModal');
+  if(!dayModal)return;
+  dayModal.classList.remove('show');
+  dayModal.setAttribute('aria-hidden','true');
+}
 window.closeDayDetail=closeDayDetail;
+
+// Bind directly after the modal markup has been parsed; this avoids relying on
+// inline-handler name resolution in mobile browsers and embedded WebViews.
+const dayDetailCloseButton=document.getElementById('dayDetailClose');
+if(dayDetailCloseButton && !dayDetailCloseButton.dataset.wpBound){
+  dayDetailCloseButton.dataset.wpBound='1';
+  dayDetailCloseButton.addEventListener('click',event=>{
+    event.preventDefault();
+    event.stopPropagation();
+    closeDayDetail();
+  });
+}
+const dayDetailOverlay=document.getElementById('dayDetailModal');
+if(dayDetailOverlay && !dayDetailOverlay.dataset.wpBound){
+  dayDetailOverlay.dataset.wpBound='1';
+  dayDetailOverlay.addEventListener('click',event=>{
+    if(event.target===dayDetailOverlay)closeDayDetail();
+  });
+}
 
 /* ============================================================
    VOICE / NAV / NOTIF
@@ -1040,6 +1065,7 @@ function syncNavGroupState(pageId){
 }
 document.addEventListener('keydown',event=>{
   if(event.key==='Escape'){
+    if(document.getElementById('dayDetailModal')?.classList.contains('show'))closeDayDetail();
     toggleNavCatalog(false);
     document.querySelectorAll('.nav-group.open').forEach(group=>group.classList.remove('open'));
     document.querySelectorAll('.nav-group-trigger').forEach(btn=>btn.setAttribute('aria-expanded','false'));

@@ -43,10 +43,9 @@
 .wp21-message-avatar{width:20px;height:20px;flex:0 0 20px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:rgba(147,197,253,.18);color:#eaf3ff;font-size:10px}
 .wp21-call-avatar.wp23-avatar{border-radius:50%;width:92px;height:92px;flex:0 0 92px;border:2px solid rgba(147,197,253,.4)}
 #wp21IncomingCallLayer .wp21-call-avatar.wp23-avatar{width:88px;height:88px;flex-basis:88px}
-#wp21VideoNotePanel.is-recording-preview .wp21-video-note-preview-wrap video,
-#wp21LocalVideo{transform:scaleX(-1);}
+#wp21VideoNotePanel.is-recording-preview .wp21-video-note-preview-wrap video{transform:none!important;filter:none!important;}
 .wp21-video-note{transform:none!important}
-@media(max-width:720px){.wp21-call-videos{height:min(56dvh,540px)}#wp21LocalVideo{transform:scaleX(-1)}}
+@media(max-width:720px){.wp21-call-videos{height:min(56dvh,540px)}}
 
 
 /* V23.1: complete message actions, reply preview, pinned item and reactions. */

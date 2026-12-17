@@ -112,7 +112,7 @@ function applyCompactMode(on){ document.body.classList.toggle('compact', !!on); 
 function wpPerformanceDeviceLimited(){
   const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
   const memory=Number(navigator.deviceMemory||0),cores=Number(navigator.hardwareConcurrency||0);
-  return !!(connection?.saveData || (memory>0&&memory<=4) || (cores>0&&cores<=4));
+  return !!(connection?.saveData || ['slow-2g','2g'].includes(connection?.effectiveType) || (memory>0&&memory<=4) || (cores>0&&cores<=4));
 }
 function wpPerformanceShouldPause(){
   return !!(settings.optimizationEnabled && settings.pauseBackground && document.hidden);
@@ -123,13 +123,16 @@ function applyPerformanceSettings(){
   const autoLimited=enabled && settings.autoOptimize!==false && wpPerformanceDeviceLimited();
   const battery=enabled && (!!settings.batterySaver || autoLimited);
   const lite=enabled && (!!settings.lightEffects || battery);
-  const reducedMotion=settings.animations===false || battery;
+  const systemReducedMotion=!!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const reducedMotion=settings.animations===false || battery || systemReducedMotion;
   document.body.classList.toggle('wp-performance-enabled',enabled);
   document.body.classList.toggle('wp-performance-lite',lite);
   document.body.classList.toggle('wp-performance-battery',battery);
   document.body.classList.toggle('wp-performance-reduced-motion',reducedMotion);
   document.body.classList.toggle('wp-performance-background-pause',enabled && settings.pauseBackground!==false);
   document.body.classList.toggle('wp-performance-hidden',wpPerformanceShouldPause());
+  // Recalculate the atmospheric canvas quality when the user changes a performance profile.
+  window.WPWeatherScene?.optimize?.();
   const status=$('optimizationStatus');
   if(status){
     if(!enabled)status.textContent='Оптимизация выключена. Все эффекты работают в обычном режиме.';

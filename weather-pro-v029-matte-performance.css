@@ -1,0 +1,1182 @@
+/* ============================================================
+   WEATHER PRO v0.029 — MATTE GLASS DESIGN SYSTEM
+   Global visual layer. Keeps existing markup and feature modules.
+   Heavy blur is restricted to primary surfaces; inner tiles stay light.
+   ============================================================ */
+:root {
+  --wp029-glass-blur: 18px;
+  --wp029-glass-border: rgba(218, 234, 255, .16);
+  --wp029-glass-highlight: rgba(255, 255, 255, .075);
+  --wp029-glass-shadow: 0 18px 48px rgba(0, 0, 0, .24), inset 0 1px 0 rgba(255, 255, 255, .055);
+  --wp029-glass-inset: rgba(255, 255, 255, .045);
+}
+
+/* The original blue atmosphere is retained, while all app surfaces use one material. */
+body {
+  --glass-bg: rgba(255, 255, 255, .065) !important;
+  --card-bg: rgba(20, 34, 55, .72) !important;
+  --glass-border: var(--wp029-glass-border) !important;
+  --border: rgba(207, 226, 250, .15) !important;
+}
+
+/* Primary glass surfaces: navigation, main cards, workspaces, modal shells. */
+:is(
+  .navbar, .nav-links, .user-profile, .user-menu,
+  .search-card, .current-weather-card, .forecast-card, .auth-card,
+  .profile-card, .settings-card, .chart-card, .map-card, .favorites-card,
+  .stats-card, .widget-card, .ai-card, .compare-card, .history-card,
+  .alerts-card, .people-card, .wp5-panel, .wp10-panel, .wp10-hero,
+  .wp11-command, .wp14-panel, .wp14-lab-block, .wp13-engine-block, .wp13-ai-card,
+  .wp15-automation-card, .wp16-command-center, .wp16-map-workspace, .wp16-device-panel,
+  .wp17-section, .wp17-module, .wp17-game-shell, .wp18-founder-card, .wp18-history-card,
+  .wp18-game-shell, .wp18-founder-card-wide, .wp20-security-card, .wp20-totp-panel,
+  .wp101-section, .wp101-card, .wp80-panel, .wp11-risk-card, .wp-intel-card,
+  .wp13-ai-tools-panel, .wp16-update-prompt, .wp17-game-overlay-card,
+  .social-section,
+  .wp21-chat-shell, .wp21-chat-topbar, .wp21-chat-composer,
+  .wp6-hero, .wp6-card, .wp6-status, .wp70-panel, .wp70-hero, .wp80-shell,
+  .wp81-hub-head, .wp028-hero, .wp25-hero, .wp17-hero-row, .wp13-3d-map-panel, .wp15-map-console,
+  .modal-content, .wp23-group-modal-card,
+  .wp21-call-card, .wp21-incoming-card, .wp17-admin-notice,
+  .wp18-maintenance-gate-card, .install-banner, .notification
+) {
+  background: linear-gradient(138deg, rgba(255, 255, 255, .095), rgba(255, 255, 255, .038)) !important;
+  border-color: var(--wp029-glass-border) !important;
+  box-shadow: var(--wp029-glass-shadow) !important;
+  -webkit-backdrop-filter: blur(var(--wp029-glass-blur)) saturate(1.16) !important;
+  backdrop-filter: blur(var(--wp029-glass-blur)) saturate(1.16) !important;
+}
+
+/* Signature weather / hub hero panels keep a restrained blue atmospheric tint. */
+.current-weather-card {
+  background:
+    radial-gradient(ellipse at 86% 9%, rgba(59, 130, 246, .16), transparent 39%),
+    linear-gradient(138deg, rgba(255, 255, 255, .105), rgba(255, 255, 255, .038)) !important;
+}
+.wp10-hero, .wp6-hero, .wp81-hub-head, .wp028-hero {
+  background:
+    radial-gradient(ellipse at 88% 8%, rgba(71, 145, 255, .16), transparent 42%),
+    linear-gradient(138deg, rgba(255, 255, 255, .105), rgba(255, 255, 255, .038)) !important;
+}
+.wp10-panel, .wp11-command, .wp13-3d-map-panel, .wp15-map-console,
+.wp16-command-center, .wp20-security-card, .wp21-chat-shell, .wp80-shell {
+  background: linear-gradient(138deg, rgba(255, 255, 255, .085), rgba(255, 255, 255, .032)) !important;
+}
+
+/* Secondary modules and data tiles use a soft matte layer without expensive blur. */
+:is(
+  .detail-item, .gauge-card, .forecast-item, .forecast-row, .nowcast-card,
+  .aqi-item, .astro-item, .pollutant, .mini-city,
+  .wp10-insight, .wp10-compare-card, .wp10-device-card,
+  .wp11-metric, .wp11-best-panel, .wp11-score-panel, .wp11-risk-card .wp11-risk-icon, .wp14-kpi,
+  .wp16-status-card, .wp17-kpi, .wp17-game-stat, .wp18-history-card .wp18-history-meta,
+  .wp20-security-state, .wp20-security-list, .wp104-module,
+  .wp104-score-row, .wp104-permission-item, .wp104-kv,
+  .wp25-card, .wp25-metric, .wp25-data-pair, .wp25-quality-item, .wp25-station-item,
+  .wp028-card, .wp028-kpi, .wp028-item, .wp028-planet,
+  .wp028-status, .wp028-offline-banner,
+  .wp70-quick, .wp70-city, .wp70-day, .wp70-pwa, .wp70-notify-row,
+  .wp6-status-card, .wp6-list-item, .wp6-stat,
+  .wp81-tool-card, .wp80-card, .wp81-people-action, .wp81-profile-action,
+  .wp17-admin-kpi, .wp18-record-list, .wp5-window-card, .wp5-activity-card, .wp5-route-point,
+  .wp5-window-meta, .wp5-ai-prompts, .wp16-map-workspace-foot,
+  .fav-city-card, .stat-item, .widget-preview, .widget-code, .compare-city-card, .tech-item,
+  .wp92-widget-live, .wp-notification-nav, .wp-notification-icon, .wp-alert-item, .wp-push-control,
+  .wp80-card-icon, .wp-notification-actions button,
+  .wp21-file-card, .wp21-audio-player, .wp21-video-note-preview-wrap,
+  .setting-item, .settings-options, .settings-group,
+  .search-history, .history-item, .autocomplete, .ac-item,
+  .city-btn, .share-btn, .person-card, .person-empty, .chat-bubble, .wp-notification-item,
+  .wp25-warning-preview
+) {
+  background: linear-gradient(140deg, rgba(255, 255, 255, .062), rgba(255, 255, 255, .026)) !important;
+  border-color: rgba(211, 229, 251, .12) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Older social, alert and dashboard surfaces use the same material. */
+:is(.wp-intel-card, .social-section, .wp-alert-item, .wp-notification-item, .wp-notification-nav,
+    .widget-preview, .widget-code, .compare-city-card, .tech-item, .fav-city-card,
+    .wp5-window-card, .wp5-activity-card, .wp5-route-point, .wp16-device-panel,
+    .wp16-map-workspace, .wp80-panel, .wp101-section, .wp101-card, .wp11-risk-card,
+    .wp15-automation-card, .wp17-game-shell, .wp18-game-shell, .wp18-history-card) {
+  border-color: rgba(211, 229, 251, .14) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04), 0 10px 28px rgba(0, 0, 0, .13) !important;
+}
+.chat-bubble {
+  background: linear-gradient(140deg, rgba(255,255,255,.07), rgba(255,255,255,.03)) !important;
+}
+.chat-bubble.mine {
+  background: linear-gradient(140deg, rgba(55,119,220,.34), rgba(35,76,140,.24)) !important;
+  border-color: rgba(125,180,255,.22) !important;
+}
+.wp-notification-item.unread {
+  background: rgba(72, 132, 212, .12) !important;
+  border-color: rgba(125, 180, 255, .24) !important;
+}
+
+/* Small chips, status labels and badges become softly frosted, not glossy. */
+:is(
+  .badge, .day-night-badge, .aqi-badge, .wp028-pill, .wp70-tag,
+  .wp-count-badge, .offline-badge, .online-dot, .wp81-hub-status,
+  .wp16-status, .wp70-statusbar, .wp10-kicker, .wp028-eyebrow
+) {
+  border-color: rgba(211, 229, 251, .17);
+}
+
+/* Navigation and popup surfaces. */
+.navbar {
+  border: 1px solid rgba(218, 234, 255, .15) !important;
+  border-radius: 20px;
+  background: rgba(12, 24, 42, .76) !important;
+}
+.nav-links {
+  border: 1px solid rgba(218, 234, 255, .13) !important;
+  background: rgba(255, 255, 255, .045) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .045) !important;
+}
+.user-menu, .nav-group-menu, .autocomplete.show, .search-history.visible,
+.wp91-catalog-search, .wp91-catalog-empty {
+  background: rgba(17, 31, 51, .92) !important;
+  border: 1px solid rgba(218, 234, 255, .16) !important;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, .32) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.15) !important;
+  backdrop-filter: blur(16px) saturate(1.15) !important;
+}
+.nav-link, .nav-group-trigger, .menu-item, .lang-btn,
+.bottom-nav-item, .wp81-workspace-tab {
+  border: 1px solid transparent;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+}
+.nav-link.active, .nav-group-trigger.active, .lang-btn.active,
+.bottom-nav-item.active, .wp81-workspace-tab.active {
+  background: rgba(93, 157, 255, .17) !important;
+  border-color: rgba(140, 190, 255, .23) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08) !important;
+}
+.bottom-nav {
+  background: rgba(10, 21, 38, .82) !important;
+  border: 1px solid rgba(218, 234, 255, .14) !important;
+  border-bottom: 0 !important;
+  box-shadow: 0 -12px 36px rgba(0, 0, 0, .22) !important;
+  -webkit-backdrop-filter: blur(var(--wp029-glass-blur)) saturate(1.18) !important;
+  backdrop-filter: blur(var(--wp029-glass-blur)) saturate(1.18) !important;
+}
+
+/* Buttons: satin-finish neutral controls; primary actions retain blue identity. */
+:is(
+  .btn-secondary, .quick-btn, .wp6-action:not(.primary), .wp5-button.secondary,
+  .wp028-btn:not(.primary):not(.danger), .wp028-tab,
+  .wp20-security-btn.secondary, .wp17-btn.secondary,
+  .wp81-hub-action, .wp81-back-button, .wp16-outline-button,
+  .wp25-btn:not(.primary), .layer-btn, .wp21-tool, .wp21-chat-action,
+  .wp21-call-control:not(.end), .wp028-mini,
+  .wp23-group-secondary, .wp17-game-button, .wp17-admin-button,
+  .wp-notif-secondary, .wp17-game-pad button, .wp18-flight-pad button:not(.wp18-boost),
+  .wp5-ai-prompts button, .wp16-quick-actions button, .wp16-device-actions button,
+  .wp16-map-workspace-foot button
+) {
+  background: rgba(255, 255, 255, .065) !important;
+  border: 1px solid rgba(211, 229, 251, .17) !important;
+  color: var(--text, #f4f7ff);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .055) !important;
+}
+:is(
+  .btn-secondary, .quick-btn, .wp6-action:not(.primary), .wp5-button.secondary,
+  .wp028-btn:not(.primary):not(.danger), .wp028-tab,
+  .wp20-security-btn.secondary, .wp17-btn.secondary,
+  .wp81-hub-action, .wp81-back-button, .wp16-outline-button,
+  .wp25-btn:not(.primary), .layer-btn, .wp21-tool, .wp21-chat-action,
+  .wp21-call-control:not(.end), .wp028-mini,
+  .wp23-group-secondary, .wp17-game-button, .wp17-admin-button,
+  .wp-notif-secondary, .wp17-game-pad button, .wp18-flight-pad button:not(.wp18-boost),
+  .wp5-ai-prompts button, .wp16-quick-actions button, .wp16-device-actions button,
+  .wp16-map-workspace-foot button
+):is(:hover, :focus-visible) {
+  background: rgba(98, 159, 255, .14) !important;
+  border-color: rgba(142, 194, 255, .34) !important;
+}
+:is(.btn, .search-btn, .wp028-btn.primary, .wp20-security-btn:not(.secondary):not(.danger),
+    .wp23-group-primary, .wp21-send-button, .wp17-btn:not(.secondary),
+    .wp5-button:not(.secondary), .wp6-action.primary, .wp25-btn.primary, .wp5-home-action.primary) {
+  box-shadow: 0 7px 22px rgba(35, 104, 221, .17), inset 0 1px 0 rgba(255, 255, 255, .15) !important;
+  filter: saturate(.88);
+}
+:is(.btn, .search-btn, .wp028-btn, .wp6-action, .wp5-button,
+    .wp20-security-btn, .wp81-hub-action, .wp21-tool, .wp21-chat-action,
+    .wp23-group-primary, .wp23-group-secondary):focus-visible {
+  outline: 2px solid rgba(140, 190, 255, .9) !important;
+  outline-offset: 3px;
+}
+
+/* Inputs and selects are translucent, calm and consistent across modules. */
+:is(input, textarea, select):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]) {
+  background: rgba(255, 255, 255, .055) !important;
+  border-color: rgba(211, 229, 251, .17) !important;
+  color: var(--text, #f4f7ff) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035) !important;
+}
+:is(input, textarea, select)::placeholder {
+  color: rgba(211, 226, 246, .52) !important;
+}
+:is(input, textarea, select):focus {
+  border-color: rgba(121, 177, 255, .66) !important;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, .12), inset 0 1px 0 rgba(255, 255, 255, .045) !important;
+}
+input[type="checkbox"], input[type="radio"], input[type="range"] {
+  accent-color: var(--accent, #4c8dff);
+}
+
+/* Chat bubbles preserve sender distinction while using the same matte material. */
+.wp21-message {
+  border-color: rgba(211, 229, 251, .10) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035) !important;
+}
+.wp21-message.mine {
+  background: linear-gradient(140deg, rgba(55, 119, 220, .36), rgba(35, 76, 140, .25)) !important;
+  border-color: rgba(125, 180, 255, .22) !important;
+}
+.wp21-compose-input, .wp21-compose-input textarea {
+  background: rgba(255, 255, 255, .045) !important;
+  border-color: rgba(211, 229, 251, .15) !important;
+}
+
+/* The map, chart, video and WebGL surfaces stay crisp; only their surrounding chrome is glass. */
+:is(#map, #routeMap, .wp028-canvas-wrap, .wp13-3d-frame-wrap,
+    .wp-globe-webgl2-canvas, .wp-globe-fallback-canvas,
+    #wp028SpaceCanvas, #wp028EarthCanvas, #wp70TimelineChart,
+    #wp70HistoryChart, #dayDetailChart, video, iframe) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Scroll and render stability: avoid pinning large card layers to the GPU. */
+:is(
+  .search-card, .current-weather-card, .forecast-card, .chart-card, .map-card,
+  .stats-card, .widget-card, .ai-card, .compare-card, .history-card,
+  .alerts-card, .people-card, .wp5-panel, .wp10-panel, .wp028-card,
+  .wp70-panel, .wp104-module, .wp17-module, .wp25-card, .wp6-card
+) {
+  will-change: auto !important;
+}
+
+/* Existing optimization settings now cover every glass layer, not just home cards. */
+body.wp-performance-lite {
+  --wp029-glass-blur: 0px;
+}
+body.wp-performance-lite :is(
+  .navbar, .nav-links, .user-profile, .user-menu,
+  .search-card, .current-weather-card, .forecast-card, .auth-card,
+  .profile-card, .settings-card, .chart-card, .map-card, .favorites-card,
+  .stats-card, .widget-card, .ai-card, .compare-card, .history-card,
+  .alerts-card, .people-card, .wp5-panel, .wp10-panel, .wp10-hero,
+  .wp11-command, .wp14-panel, .wp14-lab-block, .wp13-engine-block, .wp13-ai-card,
+  .wp15-automation-card, .wp16-command-center, .wp16-map-workspace, .wp16-device-panel,
+  .wp17-section, .wp17-module, .wp17-game-shell, .wp18-founder-card, .wp18-history-card,
+  .wp18-game-shell, .wp18-founder-card-wide, .wp20-security-card, .wp20-totp-panel,
+  .wp101-section, .wp101-card, .wp80-panel, .wp11-risk-card, .wp-intel-card,
+  .wp13-ai-tools-panel, .wp16-update-prompt, .wp17-game-overlay-card,
+  .social-section,
+  .wp21-chat-shell, .wp21-chat-topbar, .wp21-chat-composer,
+  .wp6-hero, .wp6-card, .wp6-status, .wp70-panel, .wp70-hero, .wp80-shell,
+  .wp81-hub-head, .wp028-hero, .wp25-hero, .wp17-hero-row, .wp13-3d-map-panel, .wp15-map-console,
+  .modal-content, .wp23-group-modal-card, .wp21-call-card,
+  .wp21-incoming-card, .wp17-admin-notice, .wp18-maintenance-gate-card,
+  .install-banner, .notification, .bottom-nav,
+  .wp13-ai-tools-panel, .wp16-update-prompt, .wp17-game-overlay-card,
+  .user-menu, .nav-group-menu, .autocomplete.show, .search-history.visible
+) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .19), inset 0 1px 0 rgba(255, 255, 255, .035) !important;
+}
+body.wp-performance-lite :is(
+  .detail-item, .gauge-card, .forecast-item, .forecast-row, .nowcast-card,
+  .wp10-insight, .wp10-compare-card, .wp16-status-card, .wp17-kpi,
+  .wp104-module, .wp028-kpi, .wp028-item, .wp028-planet,
+  .wp70-quick, .wp70-city, .wp70-day, .wp70-pwa, .setting-item
+) {
+  box-shadow: none !important;
+}
+body.wp-performance-lite .wp-weather-canvas {
+  opacity: .30 !important;
+}
+body.wp-performance-battery .wp-weather-canvas {
+  display: none !important;
+}
+body.wp-performance-battery .logo-icon::before {
+  animation: none !important;
+}
+body.wp-performance-reduced-motion :is(.wp028-panel, .wp21-message, .wp10-quick, .wp028-btn, .wp028-tab) {
+  animation: none !important;
+  transform: none !important;
+}
+
+/* Touch devices get a lighter blur by default, even when full effects are enabled. */
+@media (max-width: 760px) {
+  :root { --wp029-glass-blur: 12px; }
+  :is(.navbar, .nav-links, .bottom-nav, .modal-content, .notification, .install-banner) {
+    -webkit-backdrop-filter: blur(12px) saturate(1.12) !important;
+    backdrop-filter: blur(12px) saturate(1.12) !important;
+  }
+  :is(.search-card, .current-weather-card, .forecast-card, .settings-card,
+      .chart-card, .map-card, .wp5-panel, .wp10-panel, .wp028-hero, .wp028-card,
+      .wp70-panel, .wp80-shell, .wp81-hub-head) {
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .20), inset 0 1px 0 rgba(255, 255, 255, .04) !important;
+    will-change: auto !important;
+  }
+}
+@media (max-width: 480px) {
+  :root { --wp029-glass-blur: 9px; }
+  :is(.navbar, .nav-links, .bottom-nav, .modal-content, .notification, .install-banner) {
+    -webkit-backdrop-filter: blur(9px) saturate(1.08) !important;
+    backdrop-filter: blur(9px) saturate(1.08) !important;
+  }
+  .container { padding-left: 12px; padding-right: 12px; }
+  .navbar { border-radius: 16px; }
+}
+@media (hover: none) {
+  :is(.search-card, .current-weather-card, .forecast-card, .wp028-card,
+      .wp81-tool-card, .wp80-card, .detail-item, .gauge-card, .forecast-item):hover {
+    transform: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.search-card, .current-weather-card, .forecast-card, .wp028-card,
+      .wp81-tool-card, .wp80-card, .detail-item, .gauge-card, .forecast-item) {
+    transition-duration: .01ms !important;
+  }
+}
+
+/* ============================================================
+   WEATHER PRO v0.029.1 — MATTE FINISH / SEAM CLEANUP
+   Removes nested glass shells that caused visible rectangles,
+   while keeping one continuous surface per workspace.
+   ============================================================ */
+
+/* Keep reusable inner cards translucent instead of turning them into opaque slabs. */
+body {
+  --card-bg: rgba(25, 42, 66, .48) !important;
+}
+
+/* 1) City search: history is content inside the search card, not another card. */
+#home-page .search-card .search-history,
+#home-page .search-card .search-history.visible {
+  display: none;
+  margin-top: 16px !important;
+  padding: 16px 0 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 1px solid rgba(218, 234, 255, .09) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+#home-page .search-card .search-history.visible { display: block; }
+#home-page .search-card .history-grid,
+#home-page .search-card .cities-grid { min-width: 0; }
+#home-page .search-card .history-item,
+#home-page .search-card .city-btn,
+#home-page .search-card .share-btn {
+  background: rgba(255, 255, 255, .045) !important;
+  border: 1px solid rgba(211, 229, 251, .11) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transform: none;
+}
+#home-page .search-card .history-item:hover,
+#home-page .search-card .city-btn:hover,
+#home-page .search-card .share-btn:hover {
+  background: rgba(111, 168, 245, .10) !important;
+  border-color: rgba(142, 194, 255, .24) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+#home-page .search-card .popular-cities { margin-top: 18px; }
+
+/* 2) Full-screen section catalog: category headings sit on the same canvas. */
+.nav-links.mobile-open .nav-group {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0 0 9px;
+  overflow: visible;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(211, 229, 251, .085) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.nav-links.mobile-open .nav-group:last-of-type { border-bottom: 0 !important; }
+.nav-links.mobile-open .nav-group-trigger {
+  min-height: 38px;
+  padding: 9px 10px 8px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.nav-links.mobile-open .nav-group-menu,
+.nav-links.mobile-open .nav-group.open .nav-group-menu {
+  padding: 2px 6px 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.nav-links.mobile-open .wp91-catalog-search {
+  background: rgba(255, 255, 255, .045) !important;
+  border: 1px solid rgba(211, 229, 251, .13) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.nav-links.mobile-open .wp91-catalog-search input,
+.nav-links.mobile-open .wp91-catalog-search input:focus,
+.nav-links.mobile-open .wp91-catalog-search input:focus-visible {
+  min-width: 0;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+}
+.nav-links.mobile-open .nav-group-menu .nav-link {
+  background: rgba(255, 255, 255, .042) !important;
+  border: 1px solid rgba(211, 229, 251, .085) !important;
+  box-shadow: none !important;
+}
+.nav-links.mobile-open .nav-group-menu .nav-link:hover,
+.nav-links.mobile-open .nav-group-menu .nav-link.active {
+  background: rgba(105, 163, 243, .105) !important;
+  border-color: rgba(142, 194, 255, .20) !important;
+  box-shadow: none !important;
+}
+
+/* 3) Five-day forecast: identical rows; a touched/hovered day must not turn cyan. */
+#home-page .forecast-card #forecast > .forecast-row {
+  background: rgba(255, 255, 255, .045) !important;
+  border: 1px solid rgba(211, 229, 251, .095) !important;
+  border-radius: 15px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035) !important;
+  transition: background-color .16s ease, border-color .16s ease !important;
+  transform: none !important;
+}
+#home-page .forecast-card #forecast > .forecast-row:hover,
+#home-page .forecast-card #forecast > .forecast-row:focus,
+#home-page .forecast-card #forecast > .forecast-row:focus-within,
+#home-page .forecast-card #forecast > .forecast-row.active,
+#home-page .forecast-card #forecast > .forecast-row.selected {
+  background: rgba(105, 163, 243, .085) !important;
+  border-color: rgba(142, 194, 255, .19) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04) !important;
+  outline: none;
+}
+
+/* 4) Messenger: the top bar and composer belong to the chat shell, not separate panels. */
+#chat-page .wp21-chat-shell {
+  background: linear-gradient(138deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .028)) !important;
+  border-color: rgba(218, 234, 255, .14) !important;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, .20), inset 0 1px 0 rgba(255, 255, 255, .045) !important;
+}
+#chat-page .wp21-chat-topbar {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(211, 229, 251, .075) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+#chat-page .wp21-chat-composer {
+  background: rgba(255, 255, 255, .035) !important;
+  border: 1px solid rgba(211, 229, 251, .11) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+#chat-page #chatMessages.wp21-chat-messages {
+  background: rgba(2, 10, 22, .16) !important;
+  border: 1px solid rgba(211, 229, 251, .055) !important;
+  box-shadow: none !important;
+}
+#chat-page .wp21-message {
+  background: rgba(255, 255, 255, .055) !important;
+  border-color: rgba(211, 229, 251, .105) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035) !important;
+}
+#chat-page .wp21-message.mine {
+  background: linear-gradient(140deg, rgba(55, 119, 220, .29), rgba(35, 76, 140, .20)) !important;
+  border-color: rgba(125, 180, 255, .19) !important;
+}
+#chat-page .wp21-compose-input {
+  background: rgba(255, 255, 255, .035) !important;
+  border-color: rgba(211, 229, 251, .10) !important;
+}
+#chat-page .wp21-compose-input textarea {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* 5) WebRTC call: remove the accidental square card around the call content. */
+#wp21CallLayer {
+  background: radial-gradient(ellipse at 50% 8%, rgba(38, 83, 145, .26), rgba(5, 13, 27, .97) 68%) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
+}
+#wp21CallLayer .wp21-call-card {
+  width: min(100%, 920px);
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+#wp21CallLayer .wp21-call-videos,
+#wp21CallLayer .wp21-call-videos video {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  filter: none !important;
+}
+#wp21IncomingCallLayer .wp21-incoming-card {
+  background: linear-gradient(138deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .045)) !important;
+  border-color: rgba(218, 234, 255, .17) !important;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .30), inset 0 1px 0 rgba(255, 255, 255, .05) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(12px) !important;
+}
+
+/* Full-screen overlays should not spend battery blurring the entire app in lite mode. */
+body.wp-performance-lite #wp21CallLayer,
+body.wp-performance-battery #wp21CallLayer,
+body.wp-performance-lite #wp21IncomingCallLayer,
+body.wp-performance-battery #wp21IncomingCallLayer {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body.wp-performance-lite #wp21IncomingCallLayer .wp21-incoming-card,
+body.wp-performance-battery #wp21IncomingCallLayer .wp21-incoming-card {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Small screens: avoid nested borders and expensive blur without changing media pixels. */
+@media (max-width: 720px) {
+  :root { --wp029-glass-blur: 8px; }
+  #home-page .search-card .history-grid,
+  #home-page .search-card .cities-grid { gap: 8px; }
+  #home-page .search-card .history-item,
+  #home-page .search-card .city-btn { min-height: 42px; }
+  .nav-links.mobile-open .nav-group { padding-bottom: 7px; }
+  .nav-links.mobile-open .nav-group-menu .nav-link { min-height: 42px; }
+  #chat-page .wp21-chat-shell { border: 0 !important; border-radius: 0 !important; }
+  #chat-page .wp21-chat-topbar { padding-top: 3px; }
+  #wp21CallLayer {
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)) !important;
+    -webkit-backdrop-filter: blur(5px) !important;
+    backdrop-filter: blur(5px) !important;
+  }
+  #wp21CallLayer .wp21-call-card { gap: 11px; }
+}
+@media (max-width: 480px) {
+  :root { --wp029-glass-blur: 6px; }
+  #wp21CallLayer {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+/* Do not blur actual camera frames, maps, charts or WebGL canvases. */
+#wp21RemoteVideo, #wp21LocalVideo,
+#map, #routeMap, #weatherMap,
+#wp028SpaceCanvas, #wp028EarthCanvas,
+#wp70TimelineChart, #wp70HistoryChart, #dayDetailChart,
+.wp-globe-webgl2-canvas, .wp-globe-fallback-canvas {
+  filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+
+/* ============================================================
+   WEATHER PRO v0.029.2 — CATALOG SEARCH, SECTION LABELS & TOUCH STATES
+   ============================================================ */
+
+/* Catalog search: keep one glass shell; remove Android/WebKit's inner search field. */
+.nav-links.mobile-open .wp91-catalog-search {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  min-height: 56px !important;
+  padding: 0 16px !important;
+  border: 1px solid rgba(190, 211, 240, .17) !important;
+  border-radius: 17px !important;
+  background: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.028)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.055), 0 10px 26px rgba(0,0,0,.18) !important;
+  color: #91baff !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.nav-links.mobile-open .wp91-catalog-search > i {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 22px !important;
+  width: 22px !important;
+  color: #91baff !important;
+  font-size: 17px !important;
+}
+.nav-links.mobile-open #navCatalogSearch,
+.nav-links.mobile-open #navCatalogSearch:focus,
+.nav-links.mobile-open #navCatalogSearch:focus-visible {
+  display: block !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 44px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  color: #f3f7ff !important;
+  color-scheme: dark;
+  font: 500 14px/1.35 Inter, system-ui, sans-serif !important;
+  text-indent: 0 !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+.nav-links.mobile-open #navCatalogSearch::placeholder {
+  color: #9aaac1 !important;
+  opacity: 1 !important;
+}
+.nav-links.mobile-open #navCatalogSearch::-webkit-search-decoration,
+.nav-links.mobile-open #navCatalogSearch::-webkit-search-results-button,
+.nav-links.mobile-open #navCatalogSearch::-webkit-search-results-decoration,
+.nav-links.mobile-open #navCatalogSearch::-webkit-search-cancel-button {
+  display: none !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+}
+.nav-links.mobile-open #navCatalogSearch:-webkit-autofill,
+.nav-links.mobile-open #navCatalogSearch:-webkit-autofill:hover,
+.nav-links.mobile-open #navCatalogSearch:-webkit-autofill:focus {
+  -webkit-text-fill-color: #f3f7ff !important;
+  -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+  box-shadow: none !important;
+  transition: background-color 99999s ease-out 0s !important;
+}
+.nav-links.mobile-open .wp91-catalog-search:focus-within {
+  border-color: rgba(133, 178, 255, .30) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 0 0 3px rgba(105,155,235,.075), 0 10px 26px rgba(0,0,0,.18) !important;
+}
+
+/* Category names become calm, deliberate section chips instead of bare labels. */
+.nav-links.mobile-open .nav-group-trigger,
+.nav-links.mobile-open .nav-group-trigger.active {
+  display: flex !important;
+  align-items: center !important;
+  min-height: 48px !important;
+  margin: 2px 3px 8px !important;
+  padding: 7px 11px 7px 8px !important;
+  gap: 10px !important;
+  border: 1px solid rgba(166, 139, 250, .19) !important;
+  border-radius: 15px !important;
+  background: linear-gradient(112deg, rgba(133, 94, 238, .135), rgba(255,255,255,.042) 72%) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 6px 18px rgba(0,0,0,.13) !important;
+  color: #c6a9ff !important;
+  pointer-events: none !important;
+}
+.nav-links.mobile-open .nav-group-trigger > i:first-child {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 32px !important;
+  width: 32px !important;
+  height: 32px !important;
+  border: 1px solid rgba(177, 144, 255, .20) !important;
+  border-radius: 11px !important;
+  background: linear-gradient(145deg, rgba(145, 98, 255, .22), rgba(105, 75, 190, .12)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07) !important;
+  color: #b995ff !important;
+  font-size: 14px !important;
+}
+.nav-links.mobile-open .nav-group-trigger > span {
+  color: #c9adff !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  letter-spacing: .45px !important;
+  text-shadow: 0 1px 12px rgba(145, 98, 255, .12);
+}
+.nav-links.mobile-open .nav-group { padding-bottom: 11px !important; }
+
+/* Forecast rows stay the same neutral matte tone after a tap on touch screens. */
+#home-page .forecast-card #forecast > .forecast-row {
+  -webkit-tap-highlight-color: transparent !important;
+}
+@media (hover: none), (pointer: coarse) {
+  #home-page .forecast-card #forecast > .forecast-row,
+  #home-page .forecast-card #forecast > .forecast-row:hover,
+  #home-page .forecast-card #forecast > .forecast-row:active,
+  #home-page .forecast-card #forecast > .forecast-row:focus,
+  #home-page .forecast-card #forecast > .forecast-row:focus-within,
+  #home-page .forecast-card #forecast > .forecast-row.active,
+  #home-page .forecast-card #forecast > .forecast-row.selected {
+    background: rgba(255,255,255,.045) !important;
+    border-color: rgba(211,229,251,.095) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.035) !important;
+    color: inherit !important;
+    outline: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* Day-detail close control: keep it above chart/content and easy to tap. */
+#dayDetailModal { z-index: 2400 !important; }
+#dayDetailModal .modal-content { position: relative !important; }
+#dayDetailModal #dayDetailClose {
+  position: absolute !important;
+  z-index: 8 !important;
+  top: 12px !important;
+  right: 12px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  min-height: 42px !important;
+  border: 1px solid rgba(190,211,240,.18) !important;
+  border-radius: 13px !important;
+  background: rgba(255,255,255,.055) !important;
+  color: #aebdd2 !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  touch-action: manipulation !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+#dayDetailModal #dayDetailClose:active {
+  background: rgba(255,255,255,.10) !important;
+  border-color: rgba(190,211,240,.28) !important;
+  transform: scale(.96) !important;
+}
+#dayDetailModal #dayDetailClose svg {
+  width: 19px !important;
+  height: 19px !important;
+  pointer-events: none !important;
+}
+
+
+/* v0.029.3 — premium WebRTC call experience */
+#wp21CallLayer {
+  overflow-y: auto !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(52, 112, 204, .25), transparent 43%),
+    radial-gradient(ellipse at 5% 78%, rgba(90, 62, 180, .14), transparent 40%),
+    linear-gradient(155deg, rgba(5, 14, 29, .985), rgba(3, 9, 20, .99)) !important;
+  -webkit-backdrop-filter: blur(15px) !important;
+  backdrop-filter: blur(15px) !important;
+}
+#wp21CallLayer::before,
+#wp21CallLayer::after {
+  content: "";
+  position: fixed;
+  width: min(72vw, 520px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(55px);
+  opacity: .16;
+}
+#wp21CallLayer::before { top: -25%; left: -22%; background: #2563eb; }
+#wp21CallLayer::after { right: -25%; bottom: -28%; background: #6d4bd1; }
+#wp21CallLayer .wp21-call-card {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 570px) !important;
+  max-height: 100% !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  padding: clamp(17px, 3.2vw, 27px) !important;
+  gap: 16px !important;
+  border: 1px solid rgba(176, 205, 247, .17) !important;
+  border-radius: 31px !important;
+  background: linear-gradient(145deg, rgba(19, 37, 64, .88), rgba(6, 16, 32, .94)) !important;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, .48), inset 0 1px 0 rgba(255,255,255,.07) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  backdrop-filter: blur(20px) !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(139, 174, 224, .28) transparent;
+}
+#wp21CallLayer.is-video-call .wp21-call-card { width: min(100%, 900px) !important; }
+.wp21-call-topline { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 13px; border-bottom: 1px solid rgba(193, 214, 246, .09); }
+.wp21-call-brand { display: inline-flex; align-items: center; gap: 7px; color: #b7d4ff; font-size: 10px; font-weight: 850; letter-spacing: .16em; white-space: nowrap; }
+.wp21-call-brand > i { color: #8db9ff; font-size: 13px; }
+.wp21-call-brand b { color: #a78bfa; font-weight: 900; }
+.wp21-call-secure-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; border: 1px solid rgba(74, 222, 164, .15); border-radius: 999px; background: rgba(16, 185, 129, .07); color: #93dfc4; font-size: 8px; font-weight: 800; letter-spacing: .09em; white-space: nowrap; }
+.wp21-call-identity { width: 100%; display: flex; align-items: center; justify-content: center; gap: 14px; min-width: 0; text-align: left; }
+.wp21-call-avatar-wrap { position: relative; flex: 0 0 auto; padding: 4px; border-radius: 50%; background: linear-gradient(145deg, rgba(96, 165, 250, .85), rgba(139, 92, 246, .7)); box-shadow: 0 8px 26px rgba(37, 99, 235, .2); }
+.wp21-call-avatar-wrap::before { content: ""; position: absolute; inset: -5px; border: 1px solid rgba(135, 174, 244, .18); border-radius: 50%; }
+#wp21CallLayer .wp21-call-avatar { width: 68px !important; height: 68px !important; flex-basis: 68px !important; border: 2px solid rgba(225, 238, 255, .72) !important; border-radius: 50% !important; box-shadow: none !important; font-size: 22px !important; }
+.wp21-call-avatar-ping { position: absolute; right: 3px; bottom: 3px; width: 13px; height: 13px; border: 2px solid #10213b; border-radius: 50%; background: #91a5bd; }
+#wp21CallLayer.is-connected .wp21-call-avatar-ping { background: #34d399; box-shadow: 0 0 0 4px rgba(52, 211, 153, .12); }
+.wp21-call-peer-copy { min-width: 0; flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+#wp21CallLayer .wp21-call-title { max-width: 100%; color: #f7fbff; font-size: clamp(19px, 4vw, 25px); line-height: 1.15; font-weight: 850; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.wp21-call-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.wp21-call-type { color: #a9c2e5; font-size: 10px; }
+.wp21-call-duration { min-width: 47px; padding: 4px 8px; border: 1px solid rgba(148, 183, 231, .13); border-radius: 999px; background: rgba(255,255,255,.045); color: #dceaff; font-size: 10px; font-variant-numeric: tabular-nums; text-align: center; }
+#wp21CallLayer .wp21-call-status { display: inline-flex; align-items: center; min-height: 20px; color: #8fa9ca; font-size: 11px; }
+#wp21CallLayer.is-connected .wp21-call-status { color: #8de0bd; }
+.wp21-call-audio-visual { position: relative; isolation: isolate; width: 100%; min-height: 182px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 13px; overflow: hidden; border: 1px solid rgba(139, 177, 235, .14); border-radius: 25px; background: radial-gradient(ellipse at 50% 48%, rgba(51, 105, 190, .19), transparent 54%), linear-gradient(145deg, rgba(12, 29, 53, .78), rgba(5, 15, 30, .78)); }
+.wp21-call-audio-visual[hidden] { display: none !important; }
+.wp21-call-audio-orb { position: relative; width: 74px; height: 74px; display: grid; place-items: center; border: 1px solid rgba(140, 185, 255, .36); border-radius: 50%; background: radial-gradient(circle at 35% 25%, rgba(120, 176, 255, .36), rgba(35, 91, 174, .18) 58%, rgba(10, 25, 48, .55)); color: #c6e0ff; font-size: 25px; box-shadow: 0 0 0 9px rgba(74, 133, 216, .055), 0 0 40px rgba(59, 130, 246, .17); }
+.wp21-call-audio-orb::before, .wp21-call-audio-orb::after { content: ""; position: absolute; inset: -9px; border: 1px solid rgba(116, 169, 245, .18); border-radius: 50%; animation: wp21CallHalo 3.2s ease-out infinite; }
+.wp21-call-audio-orb::after { animation-delay: 1.6s; }
+.wp21-call-equalizer, .wp21-incoming-wave { display: flex; align-items: center; justify-content: center; gap: 4px; height: 24px; }
+.wp21-call-equalizer span, .wp21-incoming-wave span { display: block; width: 3px; height: 8px; border-radius: 5px; background: linear-gradient(180deg, #9bc7ff, #8b75ea); transform-origin: center; animation: wp21CallWave 1.05s ease-in-out infinite; }
+.wp21-call-equalizer span:nth-child(2n), .wp21-incoming-wave span:nth-child(2n) { animation-delay: -.3s; }
+.wp21-call-equalizer span:nth-child(3n), .wp21-incoming-wave span:nth-child(3n) { animation-delay: -.65s; }
+.wp21-call-equalizer span:nth-child(4n) { animation-delay: -.45s; }
+.wp21-call-audio-caption { color: #829cbe; font-size: 10px; letter-spacing: .04em; }
+.wp21-call-videos { position: relative; isolation: isolate; display: block !important; width: 100% !important; height: min(48dvh, 470px) !important; min-height: 250px; overflow: hidden; border: 1px solid rgba(158, 191, 239, .2); border-radius: 27px; background: radial-gradient(ellipse at 50% 45%, rgba(47, 86, 145, .25), rgba(3, 9, 19, .98) 72%); box-shadow: 0 20px 50px rgba(0,0,0,.23), inset 0 1px 0 rgba(255,255,255,.06); }
+.wp21-call-videos[hidden] { display: none !important; }
+.wp21-call-video-main { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; background: #050d1b; }
+.wp21-call-videos #wp21RemoteVideo { position: absolute !important; inset: 0; z-index: 1; display: block; width: 100% !important; height: 100% !important; border: 0 !important; border-radius: inherit !important; background: transparent !important; object-fit: cover; }
+.wp21-call-video-placeholder { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; padding: 20px; background: radial-gradient(ellipse at 50% 40%, rgba(38, 81, 145, .42), rgba(5, 14, 28, .9) 72%); color: #f0f6ff; text-align: center; }
+.wp21-call-video-placeholder[hidden] { display: none !important; }
+.wp21-call-video-placeholder-icon { width: 57px; height: 57px; display: grid; place-items: center; border: 1px solid rgba(157, 194, 247, .25); border-radius: 19px; background: rgba(90, 143, 220, .12); color: #b5d4ff; font-size: 20px; }
+.wp21-call-video-placeholder strong { font-size: 14px; font-weight: 800; }
+.wp21-call-video-placeholder span { max-width: 230px; color: #90a9cb; font-size: 10px; line-height: 1.5; }
+.wp21-call-video-label { position: absolute; top: 12px; left: 12px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; border: 1px solid rgba(255,255,255,.13); border-radius: 999px; background: rgba(3, 10, 21, .53); color: #e4efff; font-size: 9px; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.wp21-call-video-label i { color: #94bcf7; font-size: 8px; }
+.wp21-call-video-pip { position: absolute; right: 12px; bottom: 12px; z-index: 4; width: clamp(92px, 24%, 156px); height: min(26dvh, 190px); min-height: 116px; overflow: hidden; border: 2px solid rgba(221, 236, 255, .72); border-radius: 20px; background: linear-gradient(145deg, #203b5f, #071426); box-shadow: 0 9px 28px rgba(0,0,0,.45); }
+.wp21-call-videos #wp21LocalVideo { position: absolute !important; inset: 0; z-index: 1; display: block; width: 100% !important; height: 100% !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; object-fit: cover; transform: none !important; }
+.wp21-call-local-placeholder { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 8px; background: linear-gradient(145deg, rgba(28, 54, 88, .97), rgba(5, 14, 28, .98)); color: #a9c8f2; text-align: center; }
+.wp21-call-local-placeholder[hidden] { display: none !important; }
+.wp21-call-local-placeholder i { font-size: 19px; }
+.wp21-call-local-placeholder span { font-size: 9px; line-height: 1.35; }
+.wp21-call-video-label.local { top: auto; right: 6px; bottom: 6px; left: 6px; width: max-content; padding: 5px 7px; font-size: 8px; }
+.wp21-call-video-label.local i { color: #64d9a9; font-size: 6px; }
+.wp21-call-network { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 18px; color: #91a9c9; font-size: 10px; }
+.wp21-call-network-dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: #a5b4c8; box-shadow: 0 0 0 3px rgba(165,180,200,.08); }
+.wp21-call-network.is-good { color: #8de0bd; }
+.wp21-call-network.is-good .wp21-call-network-dot { background: #34d399; box-shadow: 0 0 0 3px rgba(52,211,153,.12); }
+.wp21-call-network.is-warning { color: #f6d18b; }
+.wp21-call-network.is-warning .wp21-call-network-dot { background: #fbbf24; }
+.wp21-call-network.is-bad { color: #ffaaaa; }
+.wp21-call-network.is-bad .wp21-call-network-dot { background: #fb7185; }
+.wp21-call-controls { width: 100%; display: grid !important; grid-template-columns: repeat(3, minmax(0,1fr)); align-items: start; justify-content: center; gap: 9px !important; margin-top: 0 !important; }
+#wp21CallLayer.is-video-call .wp21-call-controls { grid-template-columns: repeat(4, minmax(0,1fr)); }
+.wp21-call-control-wrap { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.wp21-call-control-wrap[hidden] { display: none !important; }
+.wp21-call-control-wrap > span { color: #8fa9ca; font-size: 9px; line-height: 1.2; text-align: center; white-space: nowrap; }
+#wp21CallLayer .wp21-call-control { width: 54px !important; height: 54px !important; border: 1px solid rgba(189, 213, 246, .2) !important; border-radius: 19px !important; background: linear-gradient(145deg, rgba(255,255,255,.13), rgba(255,255,255,.055)) !important; color: #f2f7ff !important; font-size: 18px !important; box-shadow: 0 8px 22px rgba(0,0,0,.19), inset 0 1px 0 rgba(255,255,255,.06); transition: transform .18s ease, border-color .18s ease, background .18s ease; }
+#wp21CallLayer .wp21-call-control:active { transform: scale(.94); }
+#wp21CallLayer .wp21-call-control.is-off { border-color: rgba(251, 113, 133, .35) !important; background: linear-gradient(145deg, rgba(190, 48, 71, .35), rgba(104, 28, 48, .27)) !important; color: #ffb2bd !important; }
+#wp21CallLayer .wp21-call-control.end { border-color: rgba(255, 104, 112, .42) !important; background: linear-gradient(145deg, #f04452, #bf1d35) !important; color: white !important; box-shadow: 0 9px 24px rgba(219, 39, 61, .26), inset 0 1px 0 rgba(255,255,255,.15); }
+.wp21-call-footer { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding-top: 12px; border-top: 1px solid rgba(193, 214, 246, .08); color: #7189a9; font-size: 9px; }
+.wp21-call-security { display: inline-flex; align-items: center; gap: 6px; color: #9ab5d7; font-size: 9px; }
+.wp21-call-security i { color: #69d6ad; }
+.wp21-call-footer-dot { width: 3px; height: 3px; border-radius: 50%; background: rgba(162, 188, 224, .45); }
+.wp21-call-error { max-width: 100%; color: #ffb7bd; font-size: 10px; line-height: 1.45; }
+.wp21-call-error:empty { display: none; }
+#wp21IncomingCallLayer { background: radial-gradient(ellipse at 50% 20%, rgba(53, 105, 191, .27), transparent 48%), rgba(3, 10, 22, .94) !important; }
+#wp21IncomingCallLayer .wp21-incoming-card { position: relative; overflow: hidden; width: min(100%, 390px); padding: 28px 24px 22px; border: 1px solid rgba(169, 201, 246, .2); border-radius: 30px; background: linear-gradient(150deg, rgba(25, 48, 79, .96), rgba(6, 17, 34, .98)); box-shadow: 0 26px 90px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.07); gap: 14px; }
+.wp21-incoming-eyebrow { display: inline-flex; align-items: center; gap: 8px; color: #b6d2f6; font-size: 9px; font-weight: 850; letter-spacing: .17em; }
+.wp21-incoming-pulse { width: 7px; height: 7px; border-radius: 50%; background: #65d8a8; box-shadow: 0 0 0 5px rgba(52,211,153,.1); animation: wp21IncomingPulse 1.5s ease-in-out infinite; }
+#wp21IncomingCallLayer .wp21-call-avatar { width: 90px !important; height: 90px !important; flex-basis: 90px !important; border-radius: 50% !important; border: 2px solid rgba(170, 205, 255, .42) !important; box-shadow: 0 0 0 8px rgba(96, 165, 250, .06), 0 12px 35px rgba(37,99,235,.2) !important; }
+#wp21IncomingCallLayer .wp21-call-title { color: #f6f9ff; font-size: 23px; }
+#wp21IncomingCallLayer .wp21-call-status { color: #9fb8d8; font-size: 11px; }
+.wp21-incoming-wave { height: 26px; gap: 5px; }
+.wp21-incoming-wave span { width: 4px; height: 10px; animation-duration: .9s; }
+.wp21-incoming-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 5px; }
+#wp21IncomingCallLayer .wp21-incoming-button { width: 100% !important; height: 53px !important; display: flex; align-items: center; justify-content: center; gap: 9px; border-radius: 17px !important; font-size: 14px !important; font-weight: 750; }
+#wp21IncomingCallLayer .wp21-incoming-button span { font-size: 11px; }
+#wp21IncomingCallLayer .wp21-incoming-button.accept { border: 1px solid rgba(52,211,153,.45) !important; background: linear-gradient(145deg, #10b981, #047857) !important; color: white !important; box-shadow: 0 9px 24px rgba(16,185,129,.2); }
+#wp21IncomingCallLayer .wp21-incoming-secure { display: inline-flex; align-items: center; gap: 7px; color: #7894b7; font-size: 9px; }
+#wp21IncomingCallLayer .wp21-incoming-secure i { color: #70d7b1; }
+@keyframes wp21CallHalo { 0% { transform: scale(.9); opacity: .42; } 100% { transform: scale(1.45); opacity: 0; } }
+@keyframes wp21CallWave { 0%,100% { transform: scaleY(.55); opacity: .6; } 50% { transform: scaleY(1.8); opacity: 1; } }
+@keyframes wp21IncomingPulse { 0%,100% { box-shadow: 0 0 0 4px rgba(52,211,153,.08); } 50% { box-shadow: 0 0 0 8px rgba(52,211,153,.03); } }
+@media (max-width: 720px) {
+  #wp21CallLayer { align-items: center !important; padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)) !important; }
+  #wp21CallLayer .wp21-call-card { width: 100% !important; padding: 15px !important; gap: 13px !important; border-radius: 26px !important; }
+  #wp21CallLayer.is-video-call .wp21-call-card { width: 100% !important; }
+  .wp21-call-topline { padding-bottom: 10px; }
+  .wp21-call-brand { font-size: 9px; }
+  .wp21-call-secure-chip { font-size: 7px; padding: 5px 7px; }
+  .wp21-call-identity { gap: 12px; }
+  #wp21CallLayer .wp21-call-avatar { width: 59px !important; height: 59px !important; flex-basis: 59px !important; font-size: 20px !important; }
+  #wp21CallLayer .wp21-call-title { font-size: 20px; }
+  .wp21-call-videos { height: min(43dvh, 390px) !important; min-height: 220px; border-radius: 23px; }
+  .wp21-call-video-pip { right: 9px; bottom: 9px; width: clamp(88px, 26%, 132px); height: min(23dvh, 160px); min-height: 110px; border-radius: 17px; }
+  .wp21-call-video-label { top: 9px; left: 9px; }
+  .wp21-call-audio-visual { min-height: 164px; border-radius: 22px; }
+  #wp21CallLayer .wp21-call-control { width: 51px !important; height: 51px !important; border-radius: 17px !important; }
+  .wp21-call-control-wrap > span { font-size: 8px; }
+  .wp21-call-footer { padding-top: 10px; }
+}
+@media (max-width: 390px) {
+  #wp21CallLayer .wp21-call-card { padding: 12px !important; gap: 11px !important; }
+  .wp21-call-brand { letter-spacing: .11em; }
+  .wp21-call-secure-chip { letter-spacing: .04em; }
+  .wp21-call-videos { height: min(40dvh, 340px) !important; min-height: 205px; }
+  .wp21-call-control-wrap > span { font-size: 7px; }
+  #wp21CallLayer .wp21-call-control { width: 47px !important; height: 47px !important; }
+}
+@media (orientation: landscape) and (max-width: 900px) {
+  #wp21CallLayer .wp21-call-card { max-width: min(96vw, 850px) !important; }
+  #wp21CallLayer.is-video-call .wp21-call-card { display: grid; grid-template-columns: minmax(0, 1fr) 220px; align-items: center; }
+  #wp21CallLayer.is-video-call .wp21-call-topline,
+  #wp21CallLayer.is-video-call .wp21-call-footer,
+  #wp21CallLayer.is-video-call .wp21-call-error { grid-column: 1 / -1; }
+  #wp21CallLayer.is-video-call .wp21-call-identity { grid-column: 2; grid-row: 2; }
+  #wp21CallLayer.is-video-call .wp21-call-videos { grid-column: 1; grid-row: 2 / span 3; height: 58dvh !important; }
+  #wp21CallLayer.is-video-call .wp21-call-network,
+  #wp21CallLayer.is-video-call .wp21-call-controls { grid-column: 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wp21-call-audio-orb::before, .wp21-call-audio-orb::after,
+  .wp21-call-equalizer span, .wp21-incoming-wave span, .wp21-incoming-pulse { animation: none !important; }
+  #wp21CallLayer .wp21-call-control { transition: none !important; }
+}
+
+
+/* ============================================================
+   WEATHER PRO v0.029.4 — CALL PICTURE-IN-PICTURE + HISTORY
+   These declarations intentionally follow legacy call styles.
+   ============================================================ */
+/* Never mirror camera feeds or profile photos in call/avatar circles. */
+#wp21CallLayer .wp21-call-videos #wp21LocalVideo,
+#wp21CallLayer .wp21-call-videos #wp21RemoteVideo,
+#wp21CallLayer .wp21-call-avatar,
+#wp21CallLayer .wp21-call-avatar img,
+#wp21IncomingCallLayer .wp21-call-avatar,
+#wp21IncomingCallLayer .wp21-call-avatar img,
+#wp21CallLayer video,
+#wp21IncomingCallLayer video {
+  transform: none !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+}
+#wp21CallLayer .wp21-call-avatar img,
+#wp21IncomingCallLayer .wp21-call-avatar img,
+#chat-page .wp23-avatar,
+#chat-page .wp23-avatar > img,
+#chat-page .wp21-message-avatar img,
+#chat-page .wp21-chat-peer-avatar img,
+#chat-page .wp21-video-note,
+#chat-page .wp21-video-note-preview-wrap video {
+  transform: none !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+}
+#wp21CallLayer .wp21-call-avatar img,
+#wp21IncomingCallLayer .wp21-call-avatar img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center center !important;
+  border-radius: inherit !important;
+}
+.wp21-call-top-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
+.wp21-call-minimize { width: 31px; height: 31px; flex: 0 0 31px; display: grid; place-items: center; border: 1px solid rgba(185,211,247,.18); border-radius: 10px; background: rgba(255,255,255,.065); color: #dceaff; cursor: pointer; }
+.wp21-call-minimize:active { transform: scale(.94); }
+.wp21-call-mini-actions { display: none; align-items: center; gap: 8px; width: 100%; padding-top: 8px; border-top: 1px solid rgba(190,215,248,.1); }
+.wp21-call-mini-copy { display: grid; gap: 2px; min-width: 0; flex: 1; text-align: left; }
+.wp21-call-mini-copy strong { color: #eef5ff; font-size: 10px; }
+.wp21-call-mini-copy span { color: #9db8dc; font-size: 10px; font-variant-numeric: tabular-nums; }
+.wp21-call-mini-actions button { width: 35px; height: 35px; flex: 0 0 35px; display: grid; place-items: center; border: 1px solid rgba(178,207,247,.18); border-radius: 11px; background: rgba(255,255,255,.07); color: #eaf3ff; }
+.wp21-call-mini-actions button.end { border-color: rgba(255,110,120,.35); background: linear-gradient(145deg,#ed4655,#bd2037); color: #fff; }
+#wp21CallLayer.is-minimized {
+  position: fixed !important;
+  inset: auto 10px calc(env(safe-area-inset-bottom) + 82px) auto !important;
+  width: min(286px, calc(100vw - 20px)) !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: min(48dvh, 330px) !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: flex-end !important;
+  overflow: visible !important;
+  padding: 0 !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  pointer-events: none !important;
+  z-index: 5000 !important;
+}
+#wp21CallLayer.is-minimized::before,
+#wp21CallLayer.is-minimized::after { display: none !important; }
+#wp21CallLayer.is-minimized .wp21-call-card {
+  width: 100% !important;
+  max-height: min(48dvh, 330px) !important;
+  overflow: hidden !important;
+  padding: 11px !important;
+  gap: 8px !important;
+  border: 1px solid rgba(174,203,244,.24) !important;
+  border-radius: 20px !important;
+  background: linear-gradient(145deg,rgba(18,37,64,.98),rgba(4,13,28,.99)) !important;
+  box-shadow: 0 16px 48px rgba(0,0,0,.52), inset 0 1px 0 rgba(255,255,255,.08) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  backdrop-filter: blur(18px) !important;
+  pointer-events: auto !important;
+}
+#wp21CallLayer.is-minimized .wp21-call-topline,
+#wp21CallLayer.is-minimized .wp21-call-audio-visual,
+#wp21CallLayer.is-minimized .wp21-call-network,
+#wp21CallLayer.is-minimized .wp21-call-controls,
+#wp21CallLayer.is-minimized .wp21-call-footer,
+#wp21CallLayer.is-minimized .wp21-call-error { display: none !important; }
+#wp21CallLayer.is-minimized .wp21-call-identity { justify-content: flex-start !important; gap: 9px !important; }
+#wp21CallLayer.is-minimized .wp21-call-avatar-wrap { padding: 2px !important; }
+#wp21CallLayer.is-minimized .wp21-call-avatar { width: 39px !important; height: 39px !important; flex-basis: 39px !important; border-width: 1px !important; }
+#wp21CallLayer.is-minimized .wp21-call-avatar-wrap::before,
+#wp21CallLayer.is-minimized .wp21-call-avatar-ping { display: none !important; }
+#wp21CallLayer.is-minimized .wp21-call-peer-copy { gap: 2px !important; }
+#wp21CallLayer.is-minimized .wp21-call-title { font-size: 13px !important; }
+#wp21CallLayer.is-minimized .wp21-call-meta { gap: 5px !important; }
+#wp21CallLayer.is-minimized .wp21-call-type { font-size: 9px !important; }
+#wp21CallLayer.is-minimized .wp21-call-duration { display: none !important; }
+#wp21CallLayer.is-minimized .wp21-call-status { display: none !important; }
+#wp21CallLayer.is-minimized.is-video-call .wp21-call-videos {
+  display: block !important;
+  width: 100% !important;
+  height: 116px !important;
+  min-height: 116px !important;
+  border-radius: 13px !important;
+}
+#wp21CallLayer.is-minimized.is-video-call .wp21-call-video-pip {
+  right: 7px !important; bottom: 7px !important; width: 58px !important;
+  height: 78px !important; min-height: 78px !important; border-radius: 11px !important;
+}
+#wp21CallLayer.is-minimized .wp21-call-mini-actions { display: flex !important; }
+
+/* Call history drawer */
+.wp21-call-history-layer { position: fixed; inset: 0; z-index: 5100; display: grid; place-items: center; padding: max(14px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom)); }
+.wp21-call-history-layer[hidden] { display: none !important; }
+.wp21-call-history-backdrop { position: absolute; inset: 0; border: 0; background: rgba(1,7,18,.78); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.wp21-call-history-card { position: relative; z-index: 1; width: min(100%,520px); max-height: min(82dvh,760px); display: flex; flex-direction: column; gap: 14px; padding: 20px; border: 1px solid rgba(174,203,244,.2); border-radius: 25px; background: linear-gradient(150deg,rgba(20,41,70,.98),rgba(5,15,31,.99)); box-shadow: 0 28px 90px rgba(0,0,0,.55); color: #eff6ff; }
+.wp21-call-history-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.wp21-call-history-eyebrow { color: #91b9f4; font-size: 8px; font-weight: 850; letter-spacing: .16em; }
+.wp21-call-history-head h2 { margin: 5px 0 4px; color: #f5f8ff; font-size: 21px; font-weight: 850; }
+.wp21-call-history-head p { margin: 0; color: #91a9c8; font-size: 10px; }
+.wp21-call-history-head > button { width: 35px; height: 35px; flex: 0 0 35px; display: grid; place-items: center; border: 1px solid rgba(171,201,241,.18); border-radius: 11px; background: rgba(255,255,255,.055); color: #dceaff; }
+.wp21-call-history-list { display: grid; gap: 8px; min-height: 90px; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+.wp21-call-history-item { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px; border: 1px solid rgba(155,190,237,.12); border-radius: 15px; background: linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.025)); }
+.wp21-call-history-icon { width: 37px; height: 37px; flex: 0 0 37px; display: grid; place-items: center; border-radius: 13px; background: rgba(72,133,220,.13); color: #9bc5ff; }
+.wp21-call-history-item.is-missed .wp21-call-history-icon { background: rgba(239,68,68,.13); color: #ff9aab; }
+.wp21-call-history-copy { display: grid; gap: 3px; min-width: 0; flex: 1; }
+.wp21-call-history-copy strong { overflow: hidden; color: #f0f6ff; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.wp21-call-history-copy span { overflow: hidden; color: #a7bddb; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.wp21-call-history-copy small { overflow: hidden; color: #7892b5; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.wp21-call-history-repeat { width: 34px; height: 34px; flex: 0 0 34px; display: grid; place-items: center; border: 1px solid rgba(62,202,151,.22); border-radius: 11px; background: rgba(16,185,129,.1); color: #8be0bd; }
+.wp21-call-history-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 120px; padding: 20px; color: #9ab2d3; font-size: 11px; text-align: center; }
+.wp21-call-history-empty i { color: #8db9f6; font-size: 23px; }
+.wp21-call-history-empty strong { color: #eaf3ff; font-size: 12px; }
+.wp21-call-history-empty span { color: #8ba3c4; font-size: 10px; }
+.wp21-call-history-empty.is-error { color: #ffbec4; }
+@media (max-width: 480px) {
+  #wp21CallLayer.is-minimized { right: 8px !important; bottom: calc(env(safe-area-inset-bottom) + 76px) !important; width: min(260px,calc(100vw - 16px)) !important; }
+  .wp21-call-history-card { padding: 16px; border-radius: 21px; }
+}
+
+
+/* ============================================================
+   WEATHER PRO v0.029.5 — LIVE VOICE ACTIVITY / VAD
+   Client-side RMS analysis only; media streams are not recorded.
+   ============================================================ */
+.wp21-call-voice-panel {
+  width: min(100%, 560px); padding: 11px 14px 12px; border: 1px solid rgba(151,190,245,.16);
+  border-radius: 17px; background: linear-gradient(145deg,rgba(18,39,68,.72),rgba(7,18,34,.78));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035); text-align: left;
+}
+.wp21-call-voice-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:9px; }
+.wp21-call-voice-heading > span { color:#819fc5; font-size:8px; font-weight:900; letter-spacing:.13em; white-space:nowrap; }
+.wp21-call-voice-heading > span i { margin-right:5px; color:#9d8aff; }
+.wp21-call-voice-heading > strong { color:#c8d9f0; font-size:10px; font-weight:750; text-align:right; }
+.wp21-call-voice-meters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.wp21-call-voice-meter { display:grid; grid-template-columns:auto minmax(35px,1fr) 28px; align-items:center; gap:7px; min-width:0; }
+.wp21-call-voice-meter label { color:#a9bfdc; font-size:9px; font-weight:700; white-space:nowrap; }
+.wp21-call-voice-meter small { color:#8ca8cc; font-size:8px; text-align:right; font-variant-numeric:tabular-nums; }
+.wp21-call-voice-track { height:5px; overflow:hidden; border-radius:8px; background:rgba(143,171,210,.16); box-shadow:inset 0 1px 2px rgba(0,0,0,.24); }
+.wp21-call-voice-track span { display:block; width:0%; height:100%; border-radius:inherit; background:linear-gradient(90deg,#5798ff,#8b78ed,#49d6b1); box-shadow:0 0 12px rgba(105,158,255,.35); transition:width 80ms linear; }
+#wp21CallLayer.is-local-speaking #wp21LocalVoiceFill { background:linear-gradient(90deg,#58a2ff,#74d8ca); }
+#wp21CallLayer.is-remote-speaking #wp21RemoteVoiceFill { background:linear-gradient(90deg,#9b83ff,#59d6bd); }
+#wp21CallLayer .wp21-call-avatar-wrap.is-speaking { filter:drop-shadow(0 0 12px rgba(87,218,180,.45)); }
+#wp21CallLayer .wp21-call-avatar-wrap.is-speaking::before { border-color:rgba(83,226,184,.8); animation:wp21VoiceAvatarPulse 1.15s ease-in-out infinite; }
+@keyframes wp21VoiceAvatarPulse { 0%,100% { transform:scale(1); opacity:.55; } 50% { transform:scale(1.09); opacity:1; } }
+#wp21CallLayer .wp21-call-audio-orb::before,
+#wp21CallLayer .wp21-call-audio-orb::after,
+#wp21CallLayer .wp21-call-equalizer span { animation-play-state:paused; }
+#wp21CallLayer.has-voice-activity .wp21-call-audio-orb::before,
+#wp21CallLayer.has-voice-activity .wp21-call-audio-orb::after,
+#wp21CallLayer.has-voice-activity .wp21-call-equalizer span { animation-play-state:running; }
+#wp21CallLayer .wp21-call-equalizer span { height:4px; opacity:.5; }
+#wp21CallLayer.has-voice-activity .wp21-call-equalizer span { opacity:1; }
+.wp21-call-speaking-chip { position:absolute; z-index:5; top:12px; right:12px; display:inline-flex; align-items:center; gap:6px; padding:7px 10px; border:1px solid rgba(91,225,182,.3); border-radius:999px; background:rgba(5,35,34,.7); color:#a8f3d9; font-size:9px; font-weight:850; box-shadow:0 5px 20px rgba(0,0,0,.2); }
+.wp21-call-speaking-chip[hidden], .wp21-call-local-speaking[hidden] { display:none !important; }
+.wp21-call-local-speaking { position:absolute; z-index:5; left:6px; right:6px; bottom:29px; padding:5px 6px; border-radius:9px; background:rgba(5,35,34,.82); color:#a8f3d9; font-size:8px; font-weight:800; text-align:center; }
+#wp21CallLayer.is-remote-speaking .wp21-call-video-main { box-shadow:inset 0 0 0 2px rgba(83,226,184,.55); }
+#wp21CallLayer.is-local-speaking .wp21-call-video-pip { border-color:rgba(83,226,184,.85); box-shadow:0 0 0 3px rgba(83,226,184,.12),0 9px 28px rgba(0,0,0,.45); }
+@media(max-width:480px) {
+  .wp21-call-voice-panel { padding:9px 10px; border-radius:14px; }
+  .wp21-call-voice-meters { gap:9px; }
+  .wp21-call-voice-meter { grid-template-columns:auto minmax(24px,1fr) 23px; gap:5px; }
+  .wp21-call-voice-heading > span { font-size:7px; }
+  .wp21-call-voice-heading > strong { font-size:9px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #wp21CallLayer .wp21-call-avatar-wrap.is-speaking::before { animation:none !important; }
+  #wp21CallLayer .wp21-call-voice-track span { transition:none !important; }
+}
+
+#wp21CallLayer.is-minimized .wp21-call-voice-panel { display:none !important; }
+
+
+/* ============================================================
+   WEATHER PRO v0.029.6 — CAMERA ORIENTATION + CLEAN PiP
+   The front-camera preview and stored selfie avatars in call circles
+   were arriving mirrored on the affected mobile device. Correct only
+   these local/selfie-style surfaces; keep incoming remote video normal.
+   ============================================================ */
+#wp21CallLayer .wp21-call-videos #wp21LocalVideo {
+  transform: scaleX(-1) !important;
+  -webkit-transform: scaleX(-1) !important;
+  scale: 1 !important;
+  rotate: none !important;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+#wp21CallLayer .wp21-call-avatar img,
+#wp21IncomingCallLayer .wp21-call-avatar img {
+  transform: scaleX(-1) !important;
+  -webkit-transform: scaleX(-1) !important;
+  scale: 1 !important;
+  rotate: none !important;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+/* Do not paint labels over the participant's face in the small camera tile.
+   The voice activity panel above the video already shows who is speaking. */
+#wp21CallLayer .wp21-call-video-label.local,
+#wp21CallLayer #wp21LocalSpeaking,
+#wp21CallLayer #wp21RemoteSpeaking {
+  display: none !important;
+}

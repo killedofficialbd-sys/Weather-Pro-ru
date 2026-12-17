@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Weather Pro v0.028 — NEXT DIMENSION / WORLD HUB</title>
+<title>Weather Pro v0.029.6 — CAMERA FIX</title>
 <script src="./weather-pro-v025-settings.js?v=0.027"></script>
-<meta name="theme-color" content="#081426">
+<meta name="theme-color" content="#0b1425">
 <link rel="stylesheet" href="./v16-ui.css?v=16.2.2">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
@@ -14,11 +14,11 @@
 <link rel="stylesheet" href="./weather-pro-v17-admin.css?v=17.1.1">
 <link rel="stylesheet" href="./weather-pro-v18-founder-ops.css?v=18.0">
 <link rel="stylesheet" href="./weather-pro-v20-security.css?v=20.0">
-<link rel="stylesheet" href="./weather-pro-v21-messaging.css?v=23.1.0">
+<link rel="stylesheet" href="./weather-pro-v21-messaging.css?v=23.3.0">
 <link rel="stylesheet" href="./weather-pro-v25-predictive-earth.css?v=0.027">
 <link rel="stylesheet" href="./weather-pro-v026-settings.css?v=0.028">
 <link rel="stylesheet" href="./weather-pro-v028-worldhub.css?v=0.028">
-<meta name="description" content="Weather Pro v0.028 — NEXT DIMENSION: Space Explorer, Earth Simulator, Global Events, Nature Intelligence, Time Machine, Personal World и Performance Lab.">
+<meta name="description" content="Weather Pro v0.029 — NEXT DIMENSION: Space Explorer, Earth Simulator, Global Events, Nature Intelligence, Time Machine, Personal World и Performance Lab.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%231e40af'/%3E%3Cstop offset='1' stop-color='%2360a5fa'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='116' fill='%230a0e17'/%3E%3Crect x='26' y='26' width='460' height='460' rx='94' fill='url(%23g)'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='17' stroke-linecap='round'%3E%3Ccircle cx='196' cy='186' r='52'/%3E%3Cpath d='M196 92v26M196 254v26M102 186h26M264 186h26'/%3E%3C/g%3E%3Cpath d='M356 396H236a58 58 0 0 1-9-115 78 78 0 0 1 150 17 52 52 0 0 1-21 98z' fill='%23fff'/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -2160,6 +2160,7 @@ body.wp13-ai-lock{padding-bottom:0!important}
 }
 </style>
 
+<link rel="stylesheet" href="./weather-pro-v029-matte-performance.css?v=0.029.6">
 </head>
 <body>
 <div id="wp18MaintenanceGate" class="wp18-maintenance-gate" hidden role="alertdialog" aria-modal="true" aria-labelledby="wp18MaintenanceTitle">
@@ -3783,6 +3784,7 @@ body.wp13-ai-lock{padding-bottom:0!important}
         <div class="wp21-chat-peer-copy"><h2 id="chatTitle" class="card-title">Сообщения</h2><div id="chatSubtitle" class="person-email">Личная переписка Weather Pro</div></div>
       </div>
       <div class="wp21-chat-actions" role="group" aria-label="Действия чата">
+        <button id="wp21CallHistoryButton" class="wp21-chat-action" type="button" aria-label="История звонков" title="История звонков"><i class="fa-solid fa-clock-rotate-left"></i></button>
         <button id="wp21AudioCallButton" class="wp21-chat-action" type="button" aria-label="Голосовой звонок" title="Голосовой звонок"><i class="fa-solid fa-phone"></i></button>
         <button id="wp21VideoCallButton" class="wp21-chat-action" type="button" aria-label="Видеозвонок" title="Видеозвонок"><i class="fa-solid fa-video"></i></button>
       </div>
@@ -4169,9 +4171,9 @@ body.wp13-ai-lock{padding-bottom:0!important}
   </div>
 </div>
 
-<div class="modal-overlay" id="dayDetailModal" role="dialog" aria-modal="true">
+<div class="modal-overlay" id="dayDetailModal" role="dialog" aria-modal="true" aria-hidden="true">
   <div class="modal-content">
-    <button class="modal-close" onclick="closeDayDetail()" aria-label="Закрыть"><svg class="icon"><use href="#i-x"/></svg></button>
+    <button class="modal-close" id="dayDetailClose" type="button" aria-label="Закрыть"><svg class="icon"><use href="#i-x"/></svg></button>
     <h2 class="card-title"><svg class="icon"><use href="#i-calendar"/></svg> <span id="dayDetailTitle">Детали дня</span></h2>
     <div class="day-detail-chart"><canvas id="dayDetailChart"></canvas></div>
     <div class="day-detail-list" id="dayDetailList"></div>
@@ -4279,9 +4281,9 @@ body.wp13-ai-lock{padding-bottom:0!important}
 
 <script src="./legacy-modules__01-auth-and-profile.js?v=16.2.2"></script>
 <script src="./legacy-modules__02-social-and-chat.js?v=16.2.2"></script>
-<script src="./legacy-modules__03-settings-and-profile-ui.js?v=16.2.2"></script>
+<script src="./legacy-modules__03-settings-and-profile-ui.js?v=0.029"></script>
 <script src="./legacy-modules__04-weather-and-map-core.js?v=16.2.2"></script>
-<script src="./legacy-modules__05-navigation-and-voice.js?v=16.2.2"></script>
+<script src="./legacy-modules__05-navigation-and-voice.js?v=0.029"></script>
 <script src="./legacy-modules__06-weather-intelligence.js?v=16.2.2"></script>
 <script src="./legacy-modules__07-data-and-community-engines.js?v=16.2.2"></script>
 <script src="./legacy-modules__08-analytics-and-navigation.js?v=16.2.2"></script>
@@ -4410,7 +4412,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function withMapQuery(candidate){
     const url=new URL(candidate);
     url.searchParams.set('embed','1');
-    url.searchParams.set('wpv','0.027');
+    url.searchParams.set('wpv','0.029');
     return url.href;
   }
   async function verifyMapResource(candidate){
@@ -4581,33 +4583,123 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 <div id="wp21CallLayer" hidden role="dialog" aria-modal="true" aria-label="Звонок">
   <div class="wp21-call-card">
-    <div class="wp21-call-avatar" aria-label="Аватар собеседника" role="img"><i class="fa-solid fa-user"></i></div>
-    <div id="wp21CallPeerName" class="wp21-call-title">Звонок</div>
-    <div id="wp21CallStatus" class="wp21-call-status">Соединение…</div>
+    <div class="wp21-call-topline">
+      <span class="wp21-call-brand"><i class="fa-solid fa-satellite-dish"></i> WEATHER PRO <b>CALL</b></span>
+      <div class="wp21-call-top-actions">
+        <span class="wp21-call-secure-chip"><i class="fa-solid fa-shield-halved"></i> ЗАЩИЩЁННЫЙ ЗВОНОК</span>
+        <button id="wp21MinimizeCallButton" class="wp21-call-minimize" type="button" aria-label="Свернуть звонок" title="Свернуть звонок"><i class="fa-solid fa-minus"></i></button>
+      </div>
+    </div>
+
+    <div class="wp21-call-identity">
+      <div class="wp21-call-avatar-wrap">
+        <div class="wp21-call-avatar" aria-label="Аватар собеседника" role="img"><i class="fa-solid fa-user"></i></div>
+        <span class="wp21-call-avatar-ping" aria-hidden="true"></span>
+      </div>
+      <div class="wp21-call-peer-copy">
+        <div id="wp21CallPeerName" class="wp21-call-title">Звонок</div>
+        <div class="wp21-call-meta">
+          <span id="wp21CallTypeLabel" class="wp21-call-type">Голосовой звонок</span>
+          <span id="wp21CallDuration" class="wp21-call-duration">00:00</span>
+        </div>
+        <div id="wp21CallStatus" class="wp21-call-status" aria-live="polite">Соединение…</div>
+      </div>
+    </div>
+
+    <div id="wp21CallAudioVisual" class="wp21-call-audio-visual" aria-hidden="true">
+      <div class="wp21-call-audio-orb"><i class="fa-solid fa-wave-square"></i></div>
+      <div class="wp21-call-equalizer">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="wp21-call-audio-caption">Голосовой канал · WebRTC</div>
+    </div>
+
+    <div id="wp21CallVoicePanel" class="wp21-call-voice-panel" aria-live="polite">
+      <div class="wp21-call-voice-heading"><span><i class="fa-solid fa-wave-square"></i> АКТИВНОСТЬ ГОЛОСА</span><strong id="wp21CallVoiceStatus">Ожидаем голос</strong></div>
+      <div class="wp21-call-voice-meters">
+        <div class="wp21-call-voice-meter"><span>Вы</span><div class="wp21-call-voice-track" role="progressbar" aria-label="Уровень вашего голоса" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="wp21LocalVoiceFill" aria-valuenow="0"></span></div><small id="wp21LocalVoiceLevel">0%</small></div>
+        <div class="wp21-call-voice-meter"><span>Собеседник</span><div class="wp21-call-voice-track" role="progressbar" aria-label="Уровень голоса собеседника" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="wp21RemoteVoiceFill" aria-valuenow="0"></span></div><small id="wp21RemoteVoiceLevel">0%</small></div>
+      </div>
+    </div>
+
     <div id="wp21CallVideos" class="wp21-call-videos" hidden>
-      <video id="wp21RemoteVideo" autoplay playsinline></video>
-      <video id="wp21LocalVideo" autoplay playsinline muted></video>
+      <div class="wp21-call-video-main">
+        <video id="wp21RemoteVideo" autoplay playsinline></video>
+        <div id="wp21RemoteVideoPlaceholder" class="wp21-call-video-placeholder">
+          <div class="wp21-call-video-placeholder-icon"><i class="fa-solid fa-video"></i></div>
+          <strong>Ожидаем видео</strong>
+          <span>Изображение появится после подключения камеры</span>
+        </div>
+        <span class="wp21-call-video-label"><i class="fa-solid fa-user"></i> Собеседник</span>
+        <span id="wp21RemoteSpeaking" class="wp21-call-speaking-chip" hidden><i class="fa-solid fa-microphone-lines"></i> Говорит</span>
+      </div>
+      <div class="wp21-call-video-pip">
+        <video id="wp21LocalVideo" autoplay playsinline muted></video>
+        <div id="wp21LocalVideoPlaceholder" class="wp21-call-local-placeholder" hidden><i class="fa-solid fa-video-slash"></i><span>Камера выключена</span></div>
+        <span class="wp21-call-video-label local"><i class="fa-solid fa-circle"></i> Вы</span>
+        <span id="wp21LocalSpeaking" class="wp21-call-local-speaking" hidden>Вы говорите</span>
+      </div>
     </div>
+
     <audio id="wp21RemoteAudio" autoplay></audio>
-    <div class="wp21-call-controls">
-      <button id="wp21MuteCallButton" class="wp21-call-control" type="button" aria-label="Выключить микрофон" title="Микрофон"><i class="fa-solid fa-microphone"></i></button>
-      <button id="wp21CameraCallButton" class="wp21-call-control" type="button" aria-label="Выключить камеру" title="Камера"><i class="fa-solid fa-video"></i></button>
-      <button id="wp21EndCallButton" class="wp21-call-control end" type="button" aria-label="Завершить звонок" title="Завершить"><i class="fa-solid fa-phone-slash"></i></button>
+
+    <div id="wp21CallNetwork" class="wp21-call-network is-waiting"><span class="wp21-call-network-dot"></span> Проверяем соединение</div>
+
+    <div class="wp21-call-controls" role="group" aria-label="Управление звонком">
+      <div class="wp21-call-control-wrap">
+        <button id="wp21MuteCallButton" class="wp21-call-control" type="button" aria-label="Выключить микрофон" aria-pressed="false" title="Микрофон"><i class="fa-solid fa-microphone"></i></button>
+        <span id="wp21MuteCallLabel">Микрофон</span>
+      </div>
+      <div class="wp21-call-control-wrap">
+        <button id="wp21SpeakerCallButton" class="wp21-call-control" type="button" aria-label="Выключить звук собеседника" aria-pressed="true" title="Звук"><i class="fa-solid fa-volume-high"></i></button>
+        <span id="wp21SpeakerCallLabel">Звук</span>
+      </div>
+      <div id="wp21CameraCallWrap" class="wp21-call-control-wrap" hidden>
+        <button id="wp21CameraCallButton" class="wp21-call-control" type="button" aria-label="Выключить камеру" aria-pressed="false" title="Камера"><i class="fa-solid fa-video"></i></button>
+        <span id="wp21CameraCallLabel">Камера</span>
+      </div>
+      <div class="wp21-call-control-wrap end-wrap">
+        <button id="wp21EndCallButton" class="wp21-call-control end" type="button" aria-label="Завершить звонок" title="Завершить"><i class="fa-solid fa-phone-slash"></i></button>
+        <span>Завершить</span>
+      </div>
     </div>
-    <div class="wp21-call-security"><i class="fa-solid fa-shield-halved"></i> WebRTC · защищённый транспорт DTLS-SRTP</div>
-    <div class="wp21-call-error" id="wp21CallError"></div>
+
+    <div class="wp21-call-mini-actions" id="wp21CallMiniActions" aria-label="Мини-окно звонка">
+      <div class="wp21-call-mini-copy"><strong id="wp21CallMiniStatus">Подключаемся…</strong><span id="wp21CallMiniDuration">00:00</span></div>
+      <button id="wp21RestoreCallButton" type="button" aria-label="Развернуть звонок" title="Развернуть"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></button>
+      <button id="wp21MiniEndCallButton" class="end" type="button" aria-label="Завершить звонок" title="Завершить"><i class="fa-solid fa-phone-slash"></i></button>
+    </div>
+    <div class="wp21-call-footer">
+      <span class="wp21-call-security"><i class="fa-solid fa-shield-halved"></i> WebRTC · DTLS-SRTP</span>
+      <span class="wp21-call-footer-dot"></span>
+      <span>Weather Pro</span>
+    </div>
+    <div class="wp21-call-error" id="wp21CallError" aria-live="polite"></div>
   </div>
 </div>
 <div id="wp21IncomingCallLayer" hidden role="dialog" aria-modal="true" aria-label="Входящий звонок">
   <div class="wp21-incoming-card">
+    <div class="wp21-incoming-eyebrow"><span class="wp21-incoming-pulse"></span> ВХОДЯЩИЙ ЗВОНОК</div>
     <div class="wp21-call-avatar" aria-label="Аватар звонящего" role="img"><i class="fa-solid fa-phone-volume"></i></div>
     <div id="wp21IncomingCallerName" class="wp21-call-title">Входящий звонок</div>
     <div id="wp21IncomingCallType" class="wp21-call-status">Голосовой звонок</div>
+    <div class="wp21-incoming-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
     <div class="wp21-incoming-actions">
-      <button id="wp21DeclineCallButton" class="wp21-call-control end" type="button" aria-label="Отклонить звонок"><i class="fa-solid fa-phone-slash"></i></button>
-      <button id="wp21AcceptCallButton" class="wp21-call-control" style="background:#059669;border-color:#059669" type="button" aria-label="Принять звонок"><i class="fa-solid fa-phone"></i></button>
+      <button id="wp21DeclineCallButton" class="wp21-call-control end wp21-incoming-button" type="button" aria-label="Отклонить звонок"><i class="fa-solid fa-phone-slash"></i><span>Отклонить</span></button>
+      <button id="wp21AcceptCallButton" class="wp21-call-control wp21-incoming-button accept" type="button" aria-label="Принять звонок"><i class="fa-solid fa-phone"></i><span>Принять</span></button>
     </div>
+    <div class="wp21-incoming-secure"><i class="fa-solid fa-shield-halved"></i> Защищённое соединение WebRTC</div>
   </div>
+</div>
+<div id="wp21CallHistoryLayer" class="wp21-call-history-layer" hidden role="dialog" aria-modal="true" aria-labelledby="wp21CallHistoryTitle">
+  <button id="wp21CallHistoryBackdrop" class="wp21-call-history-backdrop" type="button" aria-label="Закрыть историю звонков"></button>
+  <section class="wp21-call-history-card">
+    <header class="wp21-call-history-head">
+      <div><span class="wp21-call-history-eyebrow">WEATHER PRO · CALLS</span><h2 id="wp21CallHistoryTitle">История звонков</h2><p>Недавние входящие и исходящие вызовы</p></div>
+      <button id="wp21CallHistoryClose" type="button" aria-label="Закрыть"><i class="fa-solid fa-xmark"></i></button>
+    </header>
+    <div id="wp21CallHistoryList" class="wp21-call-history-list" aria-live="polite"><div class="wp21-call-history-empty">Загружаем историю…</div></div>
+  </section>
 </div>
 <script src="./v16-config.js?v=16.2.2"></script>
 <script src="./v16-core.js?v=20.1.0"></script>
@@ -4616,7 +4708,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="./weather-pro-v18-founder-ops.js?v=18.0"></script>
 <script src="./weather-pro-v20-security.js?v=20.0"></script>
 <script src="./weather-pro-v23-config.js?v=23.1.0"></script>
-<script src="./weather-pro-v21-messaging.js?v=23.1.0"></script>
+<script src="./weather-pro-v21-messaging.js?v=23.3.2"></script>
 <script src="./weather-pro-v23-groups.js?v=23.1.0"></script>
 <script src="./weather-pro-v25-predictive-earth.js?v=0.027"></script>
 <script src="./weather-pro-v026-webgl2-earth.js?v=0.027"></script>

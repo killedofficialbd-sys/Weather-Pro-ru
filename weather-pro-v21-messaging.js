@@ -59,6 +59,14 @@
   let pendingCandidates = [];
   let settingRemoteDescription = false;
   let callTimeout = null;
+  let callConnectedAt = 0;
+  let callDurationTimer = null;
+  let callSpeakerEnabled = true;
+  // Voice activity detection is client-side only; audio is never recorded or uploaded by this monitor.
+  let callVoiceAudioContext = null;
+  let callVoiceFrame = 0;
+  const callVoiceMonitors = new Map();
+  const callVoiceState = { local: false, remote: false };
   let uploadBusy = false;
   let objectUrls = new Map();
   let mediaLoads = new Map();
@@ -1171,27 +1179,289 @@
     }
   }
 
+  function setCallMinimized(minimized) {
+    const layer = $('wp21CallLayer');
+    if (!layer || layer.hidden) return;
+    layer.classList.toggle('is-minimized', !!minimized);
+    const minimizeButton = $('wp21MinimizeCallButton');
+    const restoreButton = $('wp21RestoreCallButton');
+    if (minimizeButton) minimizeButton.setAttribute('aria-pressed', String(!!minimized));
+    if (restoreButton) restoreButton.setAttribute('aria-label', minimized ? 'Развернуть звонок' : 'Свернуть звонок');
+    layer.setAttribute('aria-modal', String(!minimized));
+    layer.setAttribute('aria-label', minimized ? 'Мини-окно звонка' : 'Звонок');
+  }
+
   function callUiVisible(visible) {
     const layer = $('wp21CallLayer');
-    if (layer) layer.hidden = !visible;
+    if (layer) {
+      layer.hidden = !visible;
+      if (!visible) layer.classList.remove('is-minimized');
+    }
     document.body.classList.toggle('wp21-call-active', !!visible);
+  }
+
+  function updateCallDuration() {
+    const seconds = callConnectedAt ? Math.floor((Date.now() - callConnectedAt) / 1000) : 0;
+    const minutes = Math.floor(seconds / 60);
+    const formatted = `${String(minutes).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+    const node = $('wp21CallDuration');
+    const miniNode = $('wp21CallMiniDuration');
+    if (node) node.textContent = formatted;
+    if (miniNode) miniNode.textContent = formatted;
+  }
+
+  function startCallDuration() {
+    if (callConnectedAt) return;
+    callConnectedAt = Date.now();
+    updateCallDuration();
+    if (callDurationTimer) clearInterval(callDurationTimer);
+    callDurationTimer = setInterval(updateCallDuration, 1000);
+  }
+
+  function setCallNetworkStatus(state) {
+    const node = $('wp21CallNetwork');
+    if (!node) return;
+    const normalized = String(state || 'checking').toLowerCase();
+    const states = {
+      new: ['Ожидаем сеть', 'is-waiting'],
+      checking: ['Подключаемся к собеседнику', 'is-waiting'],
+      connected: ['Связь стабильна', 'is-good'],
+      completed: ['Связь стабильна', 'is-good'],
+      disconnected: ['Восстанавливаем соединение', 'is-warning'],
+      failed: ['Проверьте интернет-соединение', 'is-bad'],
+      closed: ['Звонок завершён', 'is-waiting']
+    };
+    const [label, className] = states[normalized] || states.checking;
+    node.className = `wp21-call-network ${className}`;
+    node.innerHTML = '<span class="wp21-call-network-dot"></span>' + label;
+  }
+
+  function setRemoteVideoPlaceholder(visible) {
+    const placeholder = $('wp21RemoteVideoPlaceholder');
+    if (placeholder) placeholder.hidden = !visible;
+  }
+
+  function setLocalVideoPlaceholder(visible) {
+    const placeholder = $('wp21LocalVideoPlaceholder');
+    if (placeholder) placeholder.hidden = !visible;
+  }
+
+  // Correct the mirrored front-camera preview on devices that deliver a
+  // mirrored local feed. This affects only the local preview, never the
+  // outgoing WebRTC track or the remote participant's video.
+  function applyCallCameraOrientation() {
+    const video = $('wp21LocalVideo');
+    if (!video) return;
+    video.style.setProperty('transform', 'scaleX(-1)', 'important');
+    video.style.setProperty('-webkit-transform', 'scaleX(-1)', 'important');
+    video.style.setProperty('scale', '1', 'important');
+    video.style.setProperty('rotate', 'none', 'important');
   }
 
   function setCallStatus(message) {
     const status = $('wp21CallStatus');
     if (status) status.textContent = message;
+    const miniStatus = $('wp21CallMiniStatus');
+    if (miniStatus) miniStatus.textContent = message || 'Звонок';
+    const connected = /на связи/i.test(String(message || ''));
+    $('wp21CallLayer')?.classList.toggle('is-connected', connected);
+    if (connected) startCallDuration();
+  }
+
+  function setVoiceMeter(side, value) {
+    const safeValue = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+    const fill = $(side === 'local' ? 'wp21LocalVoiceFill' : 'wp21RemoteVoiceFill');
+    const output = $(side === 'local' ? 'wp21LocalVoiceLevel' : 'wp21RemoteVoiceLevel');
+    if (fill) { fill.style.width = `${safeValue}%`; fill.setAttribute('aria-valuenow', String(safeValue)); fill.parentElement?.setAttribute('aria-valuenow', String(safeValue)); }
+    if (output) output.textContent = `${safeValue}%`;
+  }
+
+  function updateVoiceActivityUi() {
+    const localSpeaking = !!callVoiceState.local;
+    const remoteSpeaking = !!callVoiceState.remote;
+    const layer = $('wp21CallLayer');
+    layer?.classList.toggle('is-local-speaking', localSpeaking);
+    layer?.classList.toggle('is-remote-speaking', remoteSpeaking);
+    layer?.classList.toggle('has-voice-activity', localSpeaking || remoteSpeaking);
+    const avatar = document.querySelector('#wp21CallLayer .wp21-call-avatar-wrap');
+    avatar?.classList.toggle('is-speaking', remoteSpeaking);
+    const remoteChip = $('wp21RemoteSpeaking');
+    if (remoteChip) remoteChip.hidden = !remoteSpeaking;
+    const localChip = $('wp21LocalSpeaking');
+    if (localChip) localChip.hidden = !localSpeaking;
+
+    const status = $('wp21CallVoiceStatus');
+    if (status) {
+      status.textContent = localSpeaking && remoteSpeaking ? 'Вы и собеседник говорите'
+        : remoteSpeaking ? 'Собеседник говорит'
+        : localSpeaking ? 'Вы говорите'
+        : 'Тишина · голос не обнаружен';
+    }
+  }
+
+  function stopCallVoiceMonitor(side) {
+    const monitor = callVoiceMonitors.get(side);
+    if (monitor) {
+      try { monitor.source.disconnect(); } catch (_) {}
+      try { monitor.analyser.disconnect(); } catch (_) {}
+      callVoiceMonitors.delete(side);
+    }
+    callVoiceState[side] = false;
+    setVoiceMeter(side, 0);
+    updateVoiceActivityUi();
+  }
+
+  function stopCallVoiceMonitors() {
+    if (callVoiceFrame) cancelAnimationFrame(callVoiceFrame);
+    callVoiceFrame = 0;
+    stopCallVoiceMonitor('local');
+    stopCallVoiceMonitor('remote');
+    if (callVoiceAudioContext) {
+      const context = callVoiceAudioContext;
+      callVoiceAudioContext = null;
+      try { context.close().catch(() => {}); } catch (_) {}
+    }
+    const status = $('wp21CallVoiceStatus');
+    if (status) status.textContent = 'Ожидаем голос';
+  }
+
+  function ensureCallVoiceLoop() {
+    if (callVoiceFrame) return;
+    const tick = now => {
+      callVoiceFrame = 0;
+      if (!callVoiceMonitors.size || !currentCallId) return;
+      for (const [side, monitor] of callVoiceMonitors) {
+        let rms = 0;
+        try {
+          monitor.analyser.getByteTimeDomainData(monitor.buffer);
+          let sum = 0;
+          for (let i = 0; i < monitor.buffer.length; i++) {
+            const sample = (monitor.buffer[i] - 128) / 128;
+            sum += sample * sample;
+          }
+          rms = Math.sqrt(sum / monitor.buffer.length);
+        } catch (_) {}
+
+        const trackLive = monitor.tracks.some(track => track.readyState === 'live' && !track.muted && track.enabled !== false);
+        if (!trackLive) rms = 0;
+        const threshold = Math.max(0.014, monitor.noiseFloor * 2.2 + 0.006);
+        const aboveThreshold = trackLive && rms > threshold && rms > 0.014;
+        if (aboveThreshold) {
+          monitor.attack++;
+          monitor.lastVoiceAt = now;
+          if (monitor.attack >= 2) monitor.speaking = true;
+        } else {
+          monitor.attack = 0;
+          if (!monitor.speaking || now - monitor.lastVoiceAt > 380) monitor.speaking = false;
+          if (trackLive && !monitor.speaking) monitor.noiseFloor = Math.min(0.012, monitor.noiseFloor * 0.94 + rms * 0.06);
+        }
+        callVoiceState[side] = monitor.speaking;
+        // Smooth percentage for the live meter; no raw samples leave this page.
+        const percent = Math.min(100, Math.round(rms * 440));
+        setVoiceMeter(side, trackLive ? percent : 0);
+      }
+      updateVoiceActivityUi();
+      if (callVoiceMonitors.size && currentCallId) callVoiceFrame = requestAnimationFrame(tick);
+    };
+    callVoiceFrame = requestAnimationFrame(tick);
+  }
+
+  async function startCallVoiceMonitor(stream, side) {
+    stopCallVoiceMonitor(side);
+    const tracks = (stream?.getAudioTracks?.() || []).filter(track => track.readyState === 'live');
+    if (!tracks.length) return;
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    try {
+      if (!callVoiceAudioContext || callVoiceAudioContext.state === 'closed') callVoiceAudioContext = new AudioContextClass();
+      if (callVoiceAudioContext.state === 'suspended') await callVoiceAudioContext.resume();
+      const sourceStream = new MediaStream(tracks);
+      const source = callVoiceAudioContext.createMediaStreamSource(sourceStream);
+      const analyser = callVoiceAudioContext.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.72;
+      analyser.minDecibels = -90;
+      analyser.maxDecibels = -12;
+      source.connect(analyser); // Deliberately not connected to destination: no monitoring/echo path.
+      callVoiceMonitors.set(side, {
+        source, analyser, tracks, buffer: new Uint8Array(analyser.fftSize),
+        noiseFloor: 0.004, attack: 0, lastVoiceAt: 0, speaking: false
+      });
+      ensureCallVoiceLoop();
+    } catch (error) {
+      console.warn('[WeatherPro/Call VAD] Audio analysis unavailable:', error?.name || error?.message || error);
+      setVoiceMeter(side, 0);
+    }
+  }
+
+  function resetCallPresentation() {
+    if (callDurationTimer) clearInterval(callDurationTimer);
+    callDurationTimer = null;
+    callConnectedAt = 0;
+    callSpeakerEnabled = true;
+    updateCallDuration();
+    const layer = $('wp21CallLayer');
+    layer?.classList.remove('is-connected', 'is-local-speaking', 'is-remote-speaking', 'has-voice-activity');
+    callVoiceState.local = false; callVoiceState.remote = false;
+    setVoiceMeter('local', 0); setVoiceMeter('remote', 0);
+    const voiceStatus = $('wp21CallVoiceStatus'); if (voiceStatus) voiceStatus.textContent = 'Ожидаем голос';
+    $('wp21RemoteSpeaking')?.setAttribute('hidden', ''); $('wp21LocalSpeaking')?.setAttribute('hidden', '');
+    const speaker = $('wp21SpeakerCallButton');
+    if (speaker) {
+      speaker.classList.remove('is-off');
+      speaker.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
+      speaker.setAttribute('aria-pressed', 'true');
+      speaker.setAttribute('aria-label', 'Выключить звук собеседника');
+      speaker.title = 'Выключить звук собеседника';
+    }
+    const speakerLabel = $('wp21SpeakerCallLabel');
+    if (speakerLabel) speakerLabel.textContent = 'Звук';
+    const muteLabel = $('wp21MuteCallLabel');
+    if (muteLabel) muteLabel.textContent = 'Микрофон';
+    const cameraLabel = $('wp21CameraCallLabel');
+    if (cameraLabel) cameraLabel.textContent = 'Камера';
+    setCallNetworkStatus('checking');
+    setRemoteVideoPlaceholder(true);
+    setLocalVideoPlaceholder(true);
   }
 
   function showCallUi(peerName, kind, status) {
+    resetCallPresentation();
+    const layer = $('wp21CallLayer');
+    layer?.classList.remove('is-minimized');
+    layer?.classList.toggle('is-video-call', kind === 'video');
+    layer?.classList.toggle('is-audio-call', kind !== 'video');
     const mute = $('wp21MuteCallButton');
-    if (mute) { mute.classList.remove('is-off'); mute.innerHTML = '<i class="fa-solid fa-microphone"></i>'; mute.title = 'Выключить микрофон'; }
+    if (mute) {
+      mute.classList.remove('is-off');
+      mute.innerHTML = '<i class="fa-solid fa-microphone"></i>';
+      mute.title = 'Выключить микрофон';
+      mute.setAttribute('aria-label', 'Выключить микрофон');
+      mute.setAttribute('aria-pressed', 'false');
+    }
     const camera = $('wp21CameraCallButton');
-    if (camera) { camera.classList.remove('is-off'); camera.innerHTML = '<i class="fa-solid fa-video"></i>'; camera.title = 'Выключить камеру'; }
+    if (camera) {
+      camera.classList.remove('is-off');
+      camera.innerHTML = '<i class="fa-solid fa-video"></i>';
+      camera.title = 'Выключить камеру';
+      camera.setAttribute('aria-label', 'Выключить камеру');
+      camera.setAttribute('aria-pressed', 'false');
+    }
+    const cameraWrap = $('wp21CameraCallWrap');
+    if (cameraWrap) cameraWrap.hidden = kind !== 'video';
+    if (camera) camera.hidden = kind !== 'video';
+    const speakerTarget = kind === 'video' ? $('wp21RemoteVideo') : $('wp21RemoteAudio');
+    if (speakerTarget) speakerTarget.muted = false;
     if ($('wp21CallPeerName')) $('wp21CallPeerName').textContent = peerName || 'Пользователь';
+    const typeLabel = $('wp21CallTypeLabel');
+    if (typeLabel) typeLabel.textContent = kind === 'video' ? 'Видеозвонок' : 'Голосовой звонок';
     setCallStatus(status || 'Подключение…');
     const videos = $('wp21CallVideos');
     if (videos) videos.hidden = kind !== 'video';
-    if ($('wp21CameraCallButton')) $('wp21CameraCallButton').hidden = kind !== 'video';
+    const audioVisual = $('wp21CallAudioVisual');
+    if (audioVisual) audioVisual.hidden = kind === 'video';
+    setRemoteVideoPlaceholder(true);
+    setLocalVideoPlaceholder(kind === 'video');
     paintAvatar(document.querySelector('#wp21CallLayer .wp21-call-avatar'), { displayName: peerName }, peerName || 'Пользователь');
     callUiVisible(true);
     const peerUid = currentCallPeerUid;
@@ -1226,9 +1496,27 @@
       streams[0].getTracks().forEach(track => {
         if (!callRemoteStream.getTracks().some(existing => existing.id === track.id)) callRemoteStream.addTrack(track);
       });
+      if (event.track?.kind === 'audio') startCallVoiceMonitor(callRemoteStream, 'remote');
       if (currentCallKind === 'video') {
         const remoteVideo = $('wp21RemoteVideo');
-        if (remoteVideo) { remoteVideo.autoplay = true; remoteVideo.playsInline = true; remoteVideo.srcObject = callRemoteStream; remoteVideo.play?.().catch(() => {}); }
+        if (event.track?.kind === 'video') {
+          setRemoteVideoPlaceholder(true);
+          event.track.onunmute = () => setRemoteVideoPlaceholder(false);
+          event.track.onmute = () => setRemoteVideoPlaceholder(true);
+          event.track.onended = () => setRemoteVideoPlaceholder(true);
+        }
+        if (remoteVideo) {
+          remoteVideo.autoplay = true;
+          remoteVideo.playsInline = true;
+          remoteVideo.srcObject = callRemoteStream;
+          remoteVideo.onloadeddata = () => {
+            const liveVideo = callRemoteStream.getVideoTracks().some(track => track.readyState === 'live' && !track.muted);
+            setRemoteVideoPlaceholder(!liveVideo);
+          };
+          remoteVideo.play?.().then(() => {
+            if (remoteVideo.readyState >= 2 && callRemoteStream.getVideoTracks().some(track => track.readyState === 'live' && !track.muted)) setRemoteVideoPlaceholder(false);
+          }).catch(() => {});
+        }
         if ($('wp21RemoteAudio')) $('wp21RemoteAudio').srcObject = null;
       } else {
         if ($('wp21RemoteVideo')) $('wp21RemoteVideo').srcObject = null;
@@ -1247,10 +1535,13 @@
       });
     };
     callPc.oniceconnectionstatechange = () => {
-      if (['connected', 'completed'].includes(callPc?.iceConnectionState)) setCallStatus('На связи');
-      else if (['failed', 'disconnected'].includes(callPc?.iceConnectionState)) setCallStatus('Проблема с соединением. Проверяем сеть…');
+      const state = callPc?.iceConnectionState || 'checking';
+      setCallNetworkStatus(state);
+      if (['connected', 'completed'].includes(state)) setCallStatus('На связи');
+      else if (['failed', 'disconnected'].includes(state)) setCallStatus('Проблема с соединением. Проверяем сеть…');
     };
     callPc.onconnectionstatechange = () => {
+      setCallNetworkStatus(callPc?.connectionState || 'checking');
       if (callPc?.connectionState === 'connected') {
         setCallStatus('На связи');
         if (callTimeout) clearTimeout(callTimeout);
@@ -1262,7 +1553,15 @@
         if (errorBox) errorBox.textContent = 'STUN не передаёт медиаданные через все типы NAT. Для некоторых мобильных сетей нужен TURN relay.';
       }
     };
-    if ($('wp21LocalVideo')) { $('wp21LocalVideo').muted = true; $('wp21LocalVideo').autoplay = true; $('wp21LocalVideo').playsInline = true; $('wp21LocalVideo').srcObject = callLocalStream; $('wp21LocalVideo').play?.().catch(() => {}); }
+    if ($('wp21LocalVideo')) {
+      const localVideo = $('wp21LocalVideo');
+      localVideo.muted = true; localVideo.autoplay = true; localVideo.playsInline = true;
+      applyCallCameraOrientation();
+      localVideo.srcObject = callLocalStream;
+      localVideo.onloadeddata = () => { applyCallCameraOrientation(); setLocalVideoPlaceholder(false); };
+      localVideo.onloadedmetadata = applyCallCameraOrientation;
+      localVideo.play?.().then(() => { applyCallCameraOrientation(); if (localVideo.readyState >= 2) setLocalVideoPlaceholder(false); }).catch(() => {});
+    }
   }
 
   function subscribeRemoteCandidates(callId, peerUid) {
@@ -1329,11 +1628,13 @@
       });
       if (sessionId !== callSessionId) { localStream.getTracks().forEach(track => track.stop()); return; }
       callLocalStream = localStream;
+      startCallVoiceMonitor(localStream, 'local');
       localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
       const offer = await peerConnection.createOffer();
       if (sessionId !== callSessionId) return;
       const callRef = fbDb.collection('calls').doc();
       currentCallId = callRef.id;
+      ensureCallVoiceLoop();
       setupPeerConnection();
       await callRef.set({
         callerId: uid,
@@ -1388,6 +1689,7 @@
       });
       if (sessionId !== callSessionId) { localStream.getTracks().forEach(track => track.stop()); return; }
       callLocalStream = localStream;
+      startCallVoiceMonitor(localStream, 'local');
       localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
       setupPeerConnection();
       await peerConnection.setRemoteDescription(new RTCSessionDescription(pending.data.offer));
@@ -1437,6 +1739,7 @@
   async function endCall(updateRemote = true) {
     const callId = currentCallId;
     const uid = getUid();
+    const durationSeconds = callConnectedAt ? Math.max(0, Math.floor((Date.now() - callConnectedAt) / 1000)) : 0;
     callSessionId++;
     if (callTimeout) clearTimeout(callTimeout);
     callTimeout = null;
@@ -1444,6 +1747,7 @@
     localCandidateUnsubscribe?.();
     remoteCandidateUnsubscribe?.();
     callUnsubscribe = localCandidateUnsubscribe = remoteCandidateUnsubscribe = null;
+    stopCallVoiceMonitors();
     if (callPc) {
       callPc.onicecandidate = null;
       callPc.ontrack = null;
@@ -1453,6 +1757,9 @@
     }
     callLocalStream?.getTracks().forEach(track => track.stop());
     callRemoteStream?.getTracks().forEach(track => track.stop());
+    if (callDurationTimer) clearInterval(callDurationTimer);
+    callDurationTimer = null;
+    callConnectedAt = 0;
     callPc = callLocalStream = callRemoteStream = null;
     if ($('wp21LocalVideo')) $('wp21LocalVideo').srcObject = null;
     if ($('wp21RemoteVideo')) $('wp21RemoteVideo').srcObject = null;
@@ -1462,8 +1769,10 @@
     pendingCandidates = [];
     settingRemoteDescription = false;
     callUiVisible(false);
+    $('wp21CallLayer')?.classList.remove('is-connected', 'is-video-call', 'is-audio-call');
+    updateCallDuration();
     if (updateRemote && callId && fbDb) {
-      await fbDb.collection('calls').doc(callId).update({ status: 'ended', updatedAt: stamp() }).catch(error => console.warn('[WeatherPro/V21] End call update:', error.code || error.message));
+      await fbDb.collection('calls').doc(callId).update({ status: 'ended', updatedAt: stamp(), endedAt: stamp(), durationSeconds }).catch(error => console.warn('[WeatherPro/V29.4] End call update:', error.code || error.message));
     }
     if (callId && uid) await clearOwnCallCandidates(callId, uid);
   }
@@ -1478,7 +1787,28 @@
       button.classList.toggle('is-off', !enable);
       button.innerHTML = enable ? '<i class="fa-solid fa-microphone"></i>' : '<i class="fa-solid fa-microphone-slash"></i>';
       button.title = enable ? 'Выключить микрофон' : 'Включить микрофон';
+      button.setAttribute('aria-label', button.title);
+      button.setAttribute('aria-pressed', String(!enable));
     }
+    const label = $('wp21MuteCallLabel');
+    if (label) label.textContent = enable ? 'Микрофон' : 'Без звука';
+    if (!enable) { callVoiceState.local = false; setVoiceMeter('local', 0); updateVoiceActivityUi(); }
+  }
+
+  function toggleCallSpeaker() {
+    callSpeakerEnabled = !callSpeakerEnabled;
+    const target = currentCallKind === 'video' ? $('wp21RemoteVideo') : $('wp21RemoteAudio');
+    if (target) target.muted = !callSpeakerEnabled;
+    const button = $('wp21SpeakerCallButton');
+    if (button) {
+      button.classList.toggle('is-off', !callSpeakerEnabled);
+      button.innerHTML = callSpeakerEnabled ? '<i class="fa-solid fa-volume-high"></i>' : '<i class="fa-solid fa-volume-xmark"></i>';
+      button.title = callSpeakerEnabled ? 'Выключить звук собеседника' : 'Включить звук собеседника';
+      button.setAttribute('aria-label', button.title);
+      button.setAttribute('aria-pressed', String(callSpeakerEnabled));
+    }
+    const label = $('wp21SpeakerCallLabel');
+    if (label) label.textContent = callSpeakerEnabled ? 'Звук' : 'Без звука';
   }
 
   function toggleCallCamera() {
@@ -1489,7 +1819,153 @@
     if (button) {
       button.classList.toggle('is-off', !track.enabled);
       button.innerHTML = track.enabled ? '<i class="fa-solid fa-video"></i>' : '<i class="fa-solid fa-video-slash"></i>';
+      button.title = track.enabled ? 'Выключить камеру' : 'Включить камеру';
+      button.setAttribute('aria-label', button.title);
+      button.setAttribute('aria-pressed', String(!track.enabled));
     }
+    setLocalVideoPlaceholder(!track.enabled);
+    const label = $('wp21CameraCallLabel');
+    if (label) label.textContent = track.enabled ? 'Камера' : 'Камера выкл.';
+  }
+
+  function callDateValue(value) {
+    if (value && typeof value.toDate === 'function') return value.toDate();
+    if (value && Number.isFinite(value.seconds)) return new Date(value.seconds * 1000);
+    if (value instanceof Date) return value;
+    return null;
+  }
+
+  function formatCallDate(value) {
+    const date = callDateValue(value);
+    if (!date || Number.isNaN(date.getTime())) return 'Дата неизвестна';
+    return new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(date);
+  }
+
+  function formatCallLength(seconds) {
+    const total = Math.max(0, Math.floor(Number(seconds) || 0));
+    if (!total) return '';
+    const hours = Math.floor(total / 3600);
+    const mins = Math.floor((total % 3600) / 60);
+    const secs = total % 60;
+    return hours ? `${hours}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}` : `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
+  function callHistoryStatus(data, outgoing) {
+    const created = callDateValue(data.createdAt)?.getTime() || 0;
+    const staleRinging = data.status === 'ringing' && created && Date.now() - created > 65000;
+    if (data.status === 'declined') return outgoing ? 'Отклонён' : 'Вы отклонили';
+    if (data.status === 'active') return 'Идёт разговор';
+    if (data.status === 'ringing' && !staleRinging) return outgoing ? 'Вызов' : 'Входящий';
+    if ((data.status === 'ringing' && staleRinging) || (data.status === 'ended' && !data.answer)) {
+      return outgoing ? 'Нет ответа' : 'Пропущенный';
+    }
+    if (data.status === 'ended') return 'Завершён';
+    return 'Вызов';
+  }
+
+  async function renderCallHistory() {
+    const list = $('wp21CallHistoryList');
+    const uid = getUid();
+    if (!list) return;
+    list.replaceChildren();
+    if (!uid) {
+      const empty = document.createElement('div');
+      empty.className = 'wp21-call-history-empty';
+      empty.textContent = 'Войдите в аккаунт, чтобы посмотреть историю звонков.';
+      list.appendChild(empty);
+      return;
+    }
+    const loading = document.createElement('div');
+    loading.className = 'wp21-call-history-empty';
+    loading.textContent = 'Загружаем историю звонков…';
+    list.appendChild(loading);
+    try {
+      const [incoming, outgoing] = await Promise.all([
+        fbDb.collection('calls').where('calleeId', '==', uid).orderBy('createdAt', 'desc').limit(40).get(),
+        fbDb.collection('calls').where('callerId', '==', uid).orderBy('createdAt', 'desc').limit(40).get()
+      ]);
+      const unique = new Map();
+      [...incoming.docs, ...outgoing.docs].forEach(doc => unique.set(doc.id, { id: doc.id, ref: doc.ref, data: doc.data() || {} }));
+      const records = [...unique.values()].sort((a, b) => {
+        const at = callDateValue(a.data.createdAt)?.getTime() || 0;
+        const bt = callDateValue(b.data.createdAt)?.getTime() || 0;
+        return bt - at;
+      }).slice(0, 60);
+      list.replaceChildren();
+      if (!records.length) {
+        const empty = document.createElement('div');
+        empty.className = 'wp21-call-history-empty';
+        empty.innerHTML = '<i class="fa-solid fa-phone-volume"></i><strong>Звонков пока нет</strong><span>Здесь появятся входящие и исходящие вызовы.</span>';
+        list.appendChild(empty);
+        return;
+      }
+      const profiles = new Map();
+      await Promise.all(records.map(async record => {
+        const data = record.data;
+        const peerUid = data.callerId === uid ? data.calleeId : data.callerId;
+        if (peerUid && !profiles.has(peerUid)) profiles.set(peerUid, loadPublicProfile(peerUid).catch(() => ({})));
+      }));
+      for (const record of records) {
+        const data = record.data;
+        const outgoing = data.callerId === uid;
+        const peerUid = outgoing ? data.calleeId : data.callerId;
+        const profile = peerUid ? await (profiles.get(peerUid) || Promise.resolve({})) : {};
+        const peerName = safeText(profile?.displayName || profile?.name || (outgoing ? 'Исходящий вызов' : 'Контакт')).trim() || 'Контакт';
+        const status = callHistoryStatus(data, outgoing);
+        const missed = status === 'Пропущенный' || status === 'Нет ответа';
+        const item = document.createElement('article');
+        item.className = `wp21-call-history-item${missed ? ' is-missed' : ''}`;
+        const icon = document.createElement('div');
+        icon.className = 'wp21-call-history-icon';
+        const iconEl = document.createElement('i');
+        iconEl.className = `fa-solid ${data.type === 'video' ? 'fa-video' : 'fa-phone'}`;
+        icon.appendChild(iconEl);
+        const copy = document.createElement('div');
+        copy.className = 'wp21-call-history-copy';
+        const name = document.createElement('strong');
+        name.textContent = peerName;
+        const details = document.createElement('span');
+        const direction = outgoing ? 'Исходящий' : 'Входящий';
+        const kind = data.type === 'video' ? 'видеозвонок' : 'аудиозвонок';
+        const duration = formatCallLength(data.durationSeconds);
+        details.textContent = `${direction} · ${kind}${duration ? ` · ${duration}` : ''}`;
+        const meta = document.createElement('small');
+        meta.textContent = `${formatCallDate(data.createdAt)} · ${status}`;
+        copy.append(name, details, meta);
+        const repeat = document.createElement('button');
+        repeat.type = 'button';
+        repeat.className = 'wp21-call-history-repeat';
+        repeat.title = 'Позвонить снова';
+        repeat.setAttribute('aria-label', `Позвонить: ${peerName}`);
+        repeat.innerHTML = '<i class="fa-solid fa-phone"></i>';
+        repeat.addEventListener('click', async () => {
+          $('wp21CallHistoryLayer').hidden = true;
+          try {
+            if (typeof window.openChat !== 'function' || !peerUid) throw new Error('Не удалось открыть личный чат этого пользователя.');
+            await window.openChat(peerUid, peerName);
+            startCall(data.type === 'video' ? 'video' : 'audio');
+          } catch (error) {
+            notify(error.message || 'Не удалось начать звонок.', true);
+          }
+        });
+        item.append(icon, copy, repeat);
+        list.appendChild(item);
+      }
+    } catch (error) {
+      console.error('[WeatherPro/V29.4] Call history load failed:', error);
+      list.replaceChildren();
+      const failed = document.createElement('div');
+      failed.className = 'wp21-call-history-empty is-error';
+      failed.textContent = 'Не удалось загрузить историю. Опубликуйте обновлённые правила Firestore из файла rules.txt и попробуйте снова.';
+      list.appendChild(failed);
+    }
+  }
+
+  async function openCallHistory() {
+    const layer = $('wp21CallHistoryLayer');
+    if (!layer) return;
+    layer.hidden = false;
+    await renderCallHistory();
   }
 
   function startIncomingListener(user) {
@@ -1568,8 +2044,15 @@
     $('wp21VideoNoteSend')?.addEventListener('click', sendVideoNote);
     $('wp21AudioCallButton')?.addEventListener('click', () => startCall('audio'));
     $('wp21VideoCallButton')?.addEventListener('click', () => startCall('video'));
+    $('wp21CallHistoryButton')?.addEventListener('click', openCallHistory);
+    $('wp21CallHistoryClose')?.addEventListener('click', () => { if ($('wp21CallHistoryLayer')) $('wp21CallHistoryLayer').hidden = true; });
+    $('wp21CallHistoryBackdrop')?.addEventListener('click', () => { if ($('wp21CallHistoryLayer')) $('wp21CallHistoryLayer').hidden = true; });
+    $('wp21MinimizeCallButton')?.addEventListener('click', () => setCallMinimized(true));
+    $('wp21RestoreCallButton')?.addEventListener('click', () => setCallMinimized(false));
+    $('wp21MiniEndCallButton')?.addEventListener('click', () => endCall(true));
     $('wp21EndCallButton')?.addEventListener('click', () => endCall(true));
     $('wp21MuteCallButton')?.addEventListener('click', toggleCallMute);
+    $('wp21SpeakerCallButton')?.addEventListener('click', toggleCallSpeaker);
     $('wp21CameraCallButton')?.addEventListener('click', toggleCallCamera);
     $('wp21AcceptCallButton')?.addEventListener('click', answerIncomingCall);
     $('wp21DeclineCallButton')?.addEventListener('click', declineIncomingCall);
@@ -1596,9 +2079,11 @@
           closeVideoNotePanel();
           clearReplyTarget();
           clearReactionListeners();
+          if (currentCallId) setCallMinimized(true);
           if (currentCallId && currentCallRole === 'callee' && !callPc) endCall(true);
         }
         const result = originalShowPage.apply(this, arguments);
+        if (id === 'chat' && currentCallId) setCallMinimized(false);
         document.body.classList.toggle('wp21-chat-open', id === 'chat');
         if (id !== 'chat' && previousMediaChatId) {
           releaseObjectUrls(previousMediaChatId);
@@ -1627,6 +2112,7 @@
         }
         const result = await originalOpenChat.apply(this, arguments);
         document.body.classList.add('wp21-chat-open');
+        if (currentCallId) setCallMinimized(false);
         activeMediaChatId = activeChatId || '';
         if (activeChatId) chatRefCollections.set(activeChatId, 'chats');
         const callActions = document.querySelector('.wp21-chat-actions');
@@ -1696,6 +2182,11 @@
       }
     });
 
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && $('wp21CallHistoryLayer') && !$('wp21CallHistoryLayer').hidden) {
+        $('wp21CallHistoryLayer').hidden = true;
+      }
+    });
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && $('chat-page')?.classList.contains('active')) renderMessages();
     });

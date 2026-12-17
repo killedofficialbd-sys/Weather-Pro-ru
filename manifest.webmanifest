@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Weather Pro v0.028 — NEXT DIMENSION",
+  "name": "Weather Pro v0.029.3 — CALL EXPERIENCE",
   "short_name": "Weather Pro",
-  "description": "World Hub: Space Explorer, Earth Simulator, Global Events, Nature Intelligence, Time Machine, Personal World and Performance Lab.",
+  "description": "Weather Pro with a unified matte glass interface, adaptive graphics, World Hub tools and refined WebRTC calling.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
