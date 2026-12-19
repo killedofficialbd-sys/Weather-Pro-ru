@@ -31,11 +31,11 @@ body {
   .wp17-section, .wp17-module, .wp17-game-shell, .wp18-founder-card, .wp18-history-card,
   .wp18-game-shell, .wp18-founder-card-wide, .wp20-security-card, .wp20-totp-panel,
   .wp101-section, .wp101-card, .wp80-panel, .wp11-risk-card, .wp-intel-card,
-  .wp13-ai-tools-panel, .wp16-update-prompt, .wp17-game-overlay-card,
+  .wp13-ai-tools-panel, .wp16-update-prompt,
   .social-section,
   .wp21-chat-shell, .wp21-chat-topbar, .wp21-chat-composer,
   .wp6-hero, .wp6-card, .wp6-status, .wp70-panel, .wp70-hero, .wp80-shell,
-  .wp81-hub-head, .wp028-hero, .wp25-hero, .wp17-hero-row, .wp13-3d-map-panel, .wp15-map-console,
+  .wp81-hub-head, .wp028-hero, .wp25-hero, .wp13-3d-map-panel, .wp15-map-console,
   .modal-content, .wp23-group-modal-card,
   .wp21-call-card, .wp21-incoming-card, .wp17-admin-notice,
   .wp18-maintenance-gate-card, .install-banner, .notification
@@ -64,27 +64,28 @@ body {
 }
 
 /* Secondary modules and data tiles use a soft matte layer without expensive blur. */
+/* Do not add layout wrappers or unboxed rows here: they must inherit the
+   parent surface rather than receive their own rectangular glass layer. */
 :is(
   .detail-item, .gauge-card, .forecast-item, .forecast-row, .nowcast-card,
   .aqi-item, .astro-item, .pollutant, .mini-city,
   .wp10-insight, .wp10-compare-card, .wp10-device-card,
   .wp11-metric, .wp11-best-panel, .wp11-score-panel, .wp11-risk-card .wp11-risk-icon, .wp14-kpi,
   .wp16-status-card, .wp17-kpi, .wp17-game-stat, .wp18-history-card .wp18-history-meta,
-  .wp20-security-state, .wp20-security-list, .wp104-module,
-  .wp104-score-row, .wp104-permission-item, .wp104-kv,
+  .wp20-security-state, .wp104-module,
+  .wp104-score-row, .wp104-permission-item,
   .wp25-card, .wp25-metric, .wp25-data-pair, .wp25-quality-item, .wp25-station-item,
   .wp028-card, .wp028-kpi, .wp028-item, .wp028-planet,
   .wp028-status, .wp028-offline-banner,
   .wp70-quick, .wp70-city, .wp70-day, .wp70-pwa, .wp70-notify-row,
   .wp6-status-card, .wp6-list-item, .wp6-stat,
   .wp81-tool-card, .wp80-card, .wp81-people-action, .wp81-profile-action,
-  .wp17-admin-kpi, .wp18-record-list, .wp5-window-card, .wp5-activity-card, .wp5-route-point,
-  .wp5-window-meta, .wp5-ai-prompts, .wp16-map-workspace-foot,
+  .wp17-admin-kpi, .wp5-window-card, .wp5-activity-card, .wp5-route-point,
   .fav-city-card, .stat-item, .widget-preview, .widget-code, .compare-city-card, .tech-item,
   .wp92-widget-live, .wp-notification-nav, .wp-notification-icon, .wp-alert-item, .wp-push-control,
   .wp80-card-icon, .wp-notification-actions button,
   .wp21-file-card, .wp21-audio-player, .wp21-video-note-preview-wrap,
-  .setting-item, .settings-options, .settings-group,
+  .settings-options,
   .search-history, .history-item, .autocomplete, .ac-item,
   .city-btn, .share-btn, .person-card, .person-empty, .chat-bubble, .wp-notification-item,
   .wp25-warning-preview
@@ -277,15 +278,15 @@ body.wp-performance-lite :is(
   .wp17-section, .wp17-module, .wp17-game-shell, .wp18-founder-card, .wp18-history-card,
   .wp18-game-shell, .wp18-founder-card-wide, .wp20-security-card, .wp20-totp-panel,
   .wp101-section, .wp101-card, .wp80-panel, .wp11-risk-card, .wp-intel-card,
-  .wp13-ai-tools-panel, .wp16-update-prompt, .wp17-game-overlay-card,
+  .wp13-ai-tools-panel, .wp16-update-prompt,
   .social-section,
   .wp21-chat-shell, .wp21-chat-topbar, .wp21-chat-composer,
   .wp6-hero, .wp6-card, .wp6-status, .wp70-panel, .wp70-hero, .wp80-shell,
-  .wp81-hub-head, .wp028-hero, .wp25-hero, .wp17-hero-row, .wp13-3d-map-panel, .wp15-map-console,
+  .wp81-hub-head, .wp028-hero, .wp25-hero, .wp13-3d-map-panel, .wp15-map-console,
   .modal-content, .wp23-group-modal-card, .wp21-call-card,
   .wp21-incoming-card, .wp17-admin-notice, .wp18-maintenance-gate-card,
   .install-banner, .notification, .bottom-nav,
-  .wp13-ai-tools-panel, .wp16-update-prompt, .wp17-game-overlay-card,
+  .wp13-ai-tools-panel, .wp16-update-prompt,
   .user-menu, .nav-group-menu, .autocomplete.show, .search-history.visible
 ) {
   -webkit-backdrop-filter: none !important;
@@ -296,7 +297,7 @@ body.wp-performance-lite :is(
   .detail-item, .gauge-card, .forecast-item, .forecast-row, .nowcast-card,
   .wp10-insight, .wp10-compare-card, .wp16-status-card, .wp17-kpi,
   .wp104-module, .wp028-kpi, .wp028-item, .wp028-planet,
-  .wp70-quick, .wp70-city, .wp70-day, .wp70-pwa, .setting-item
+  .wp70-quick, .wp70-city, .wp70-day, .wp70-pwa
 ) {
   box-shadow: none !important;
 }
