@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Weather Pro v0.029.3 — CALL EXPERIENCE",
+  "name": "Weather Pro v0.038 — Forecast & Community",
   "short_name": "Weather Pro",
-  "description": "Weather Pro with a unified matte glass interface, adaptive graphics, World Hub tools and refined WebRTC calling.",
+  "description": "Weather forecasts, maps, analytics, community and account tools.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

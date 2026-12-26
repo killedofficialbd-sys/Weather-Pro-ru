@@ -1082,7 +1082,6 @@ document.addEventListener('click',event=>{
 function showPage(id){
   const targetPage=document.getElementById(id+'-page');
   if(!targetPage){console.warn('[Weather Pro] Unknown page:',id);return false;}
-  if(id!=='game' && typeof window.wp17GamePageClosed==='function') window.wp17GamePageClosed();
   if(id!=='chat' && activeChatId){if(typeof wpPushSetChatPresence==='function')wpPushSetChatPresence(activeChatId,false);if(activeChatUnsubscribe){activeChatUnsubscribe();activeChatUnsubscribe=null;}if(activeChatReadUnsubscribe){activeChatReadUnsubscribe();activeChatReadUnsubscribe=null;}activeChatId=null;activeChatOtherUid=null;activeChatMessagesCache=[];activeChatOtherReadAt=null;activeChatOtherDeliveredAt=null;}
   if(id!=='engine'){if(typeof wp104StopCamera==='function'){wp104StopCamera();wp104StopMic();if(wp104AudioContext){wp104AudioContext.close().catch(()=>{});wp104AudioContext=null;}wp104StopDisplayTest();}if(typeof wp10StopSensors==='function'&&typeof wp10SensorsActive!=='undefined'&&wp10SensorsActive)wp10StopSensors();if(typeof wp10MonitorTimer!=='undefined'&&wp10MonitorTimer&&typeof wp10ToggleMonitor==='function')wp10ToggleMonitor();}
   if((id==='profile'||id==='settings') && (fbUser||fbAuth?.currentUser)){
@@ -1119,7 +1118,6 @@ function showPage(id){
   if(id==='studio') wp6LoadStudio();
   if(id==='engine'){wp6RunDiagnostics();wp10InitDeviceEngine();wp10RefreshDeviceInfo();wp104InitMax();if(typeof wp14RefreshPanels==='function')setTimeout(wp14RefreshPanels,80);}
   if(id==='command-center' && typeof window.wp17CommandCenterOpened==='function') window.wp17CommandCenterOpened();
-  if(id==='game' && typeof window.wp17GamePageOpened==='function') window.wp17GamePageOpened();
   $('userMenu').classList.remove('show');
   window.scrollTo({top:0,behavior:'smooth'});
   updateBottomNav(id);
